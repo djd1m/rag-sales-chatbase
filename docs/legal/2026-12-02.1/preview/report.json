@@ -1,0 +1,2747 @@
+{
+  "at": "2026-12-02T16:19:07.683Z",
+  "origin": "https://sufler.site",
+  "label": "production-2026-12-02-1",
+  "browser": "156.0.8078.4",
+  "playwright": "1.64.1",
+  "enhanced": true,
+  "cases": [
+    {
+      "key": "offer-light-320",
+      "kind": "offer",
+      "requestedTheme": "light",
+      "status": 200,
+      "title": "Публичная оферта — Суфлёр",
+      "heading": "Публичная оферта",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "bodyWidth": 320,
+      "height": 12900,
+      "sections": [
+        {
+          "id": "section-1",
+          "text": "1. Термины"
+        },
+        {
+          "id": "section-2",
+          "text": "2. Общие положения и акцепт"
+        },
+        {
+          "id": "section-3",
+          "text": "3. Предмет договора"
+        },
+        {
+          "id": "section-4",
+          "text": "4. Стоимость и порядок оплаты"
+        },
+        {
+          "id": "section-5",
+          "text": "5. Срок доступа и продление"
+        },
+        {
+          "id": "section-6",
+          "text": "6. Возврат средств и отказ от договора"
+        },
+        {
+          "id": "section-7",
+          "text": "7. Права и обязанности Исполнителя"
+        },
+        {
+          "id": "section-8",
+          "text": "8. Права и обязанности Заказчика"
+        },
+        {
+          "id": "section-9",
+          "text": "9. Особенности работы искусственного интеллекта"
+        },
+        {
+          "id": "section-10",
+          "text": "10. Персональные данные и поручение обработки"
+        },
+        {
+          "id": "section-11",
+          "text": "11. Ответственность"
+        },
+        {
+          "id": "section-12",
+          "text": "12. Претензии и споры"
+        },
+        {
+          "id": "section-13",
+          "text": "13. Изменение оферты и срок действия"
+        },
+        {
+          "id": "section-14",
+          "text": "14. Реквизиты Исполнителя"
+        },
+        {
+          "text": "Другие документы"
+        }
+      ],
+      "anchors": [
+        {
+          "text": "1. Термины",
+          "href": "#section-1"
+        },
+        {
+          "text": "2. Общие положения и акцепт",
+          "href": "#section-2"
+        },
+        {
+          "text": "3. Предмет договора",
+          "href": "#section-3"
+        },
+        {
+          "text": "4. Стоимость и порядок оплаты",
+          "href": "#section-4"
+        },
+        {
+          "text": "5. Срок доступа и продление",
+          "href": "#section-5"
+        },
+        {
+          "text": "6. Возврат средств и отказ от договора",
+          "href": "#section-6"
+        },
+        {
+          "text": "7. Права и обязанности Исполнителя",
+          "href": "#section-7"
+        },
+        {
+          "text": "8. Права и обязанности Заказчика",
+          "href": "#section-8"
+        },
+        {
+          "text": "9. Особенности работы искусственного интеллекта",
+          "href": "#section-9"
+        },
+        {
+          "text": "10. Персональные данные и поручение обработки",
+          "href": "#section-10"
+        },
+        {
+          "text": "11. Ответственность",
+          "href": "#section-11"
+        },
+        {
+          "text": "12. Претензии и споры",
+          "href": "#section-12"
+        },
+        {
+          "text": "13. Изменение оферты и срок действия",
+          "href": "#section-13"
+        },
+        {
+          "text": "14. Реквизиты Исполнителя",
+          "href": "#section-14"
+        }
+      ],
+      "displayedDates": [
+        "2026-12-02"
+      ],
+      "documentSectionCount": 14,
+      "documentListItemCount": 5,
+      "documentParagraphCount": 51,
+      "paragraphCount": 57,
+      "listItemCount": 23,
+      "font": "onestCyrillic, \"onestCyrillic Fallback\", onestLatin, \"onestLatin Fallback\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "details": [
+        {
+          "summary": "Содержание документа",
+          "open": false,
+          "visible": true
+        }
+      ],
+      "overflow": [],
+      "textLength": 10540,
+      "textSha256": "7b2384b8380bb2bff30ec8dc42a13a3bc90e0c1267477fdc5ba5a0ca7c1f0935",
+      "errors": [],
+      "contentVerification": {
+        "expectedParagraphs": 74,
+        "missingParagraphs": [],
+        "editionMatches": true,
+        "effectiveDateMatches": true,
+        "draftNoticePresent": false
+      },
+      "printButtonFocus": {
+        "active": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      "printButtonWorks": true,
+      "contentsInitiallyClosed": true,
+      "contentsOpened": true,
+      "anchorNavigation": {
+        "hash": "#section-14",
+        "location": "#section-14",
+        "targetExists": true
+      }
+    },
+    {
+      "key": "offer-light-390",
+      "kind": "offer",
+      "requestedTheme": "light",
+      "status": 200,
+      "title": "Публичная оферта — Суфлёр",
+      "heading": "Публичная оферта",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "height": 10790,
+      "sections": [
+        {
+          "id": "section-1",
+          "text": "1. Термины"
+        },
+        {
+          "id": "section-2",
+          "text": "2. Общие положения и акцепт"
+        },
+        {
+          "id": "section-3",
+          "text": "3. Предмет договора"
+        },
+        {
+          "id": "section-4",
+          "text": "4. Стоимость и порядок оплаты"
+        },
+        {
+          "id": "section-5",
+          "text": "5. Срок доступа и продление"
+        },
+        {
+          "id": "section-6",
+          "text": "6. Возврат средств и отказ от договора"
+        },
+        {
+          "id": "section-7",
+          "text": "7. Права и обязанности Исполнителя"
+        },
+        {
+          "id": "section-8",
+          "text": "8. Права и обязанности Заказчика"
+        },
+        {
+          "id": "section-9",
+          "text": "9. Особенности работы искусственного интеллекта"
+        },
+        {
+          "id": "section-10",
+          "text": "10. Персональные данные и поручение обработки"
+        },
+        {
+          "id": "section-11",
+          "text": "11. Ответственность"
+        },
+        {
+          "id": "section-12",
+          "text": "12. Претензии и споры"
+        },
+        {
+          "id": "section-13",
+          "text": "13. Изменение оферты и срок действия"
+        },
+        {
+          "id": "section-14",
+          "text": "14. Реквизиты Исполнителя"
+        },
+        {
+          "text": "Другие документы"
+        }
+      ],
+      "anchors": [
+        {
+          "text": "1. Термины",
+          "href": "#section-1"
+        },
+        {
+          "text": "2. Общие положения и акцепт",
+          "href": "#section-2"
+        },
+        {
+          "text": "3. Предмет договора",
+          "href": "#section-3"
+        },
+        {
+          "text": "4. Стоимость и порядок оплаты",
+          "href": "#section-4"
+        },
+        {
+          "text": "5. Срок доступа и продление",
+          "href": "#section-5"
+        },
+        {
+          "text": "6. Возврат средств и отказ от договора",
+          "href": "#section-6"
+        },
+        {
+          "text": "7. Права и обязанности Исполнителя",
+          "href": "#section-7"
+        },
+        {
+          "text": "8. Права и обязанности Заказчика",
+          "href": "#section-8"
+        },
+        {
+          "text": "9. Особенности работы искусственного интеллекта",
+          "href": "#section-9"
+        },
+        {
+          "text": "10. Персональные данные и поручение обработки",
+          "href": "#section-10"
+        },
+        {
+          "text": "11. Ответственность",
+          "href": "#section-11"
+        },
+        {
+          "text": "12. Претензии и споры",
+          "href": "#section-12"
+        },
+        {
+          "text": "13. Изменение оферты и срок действия",
+          "href": "#section-13"
+        },
+        {
+          "text": "14. Реквизиты Исполнителя",
+          "href": "#section-14"
+        }
+      ],
+      "displayedDates": [
+        "2026-12-02"
+      ],
+      "documentSectionCount": 14,
+      "documentListItemCount": 5,
+      "documentParagraphCount": 51,
+      "paragraphCount": 57,
+      "listItemCount": 23,
+      "font": "onestCyrillic, \"onestCyrillic Fallback\", onestLatin, \"onestLatin Fallback\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "details": [
+        {
+          "summary": "Содержание документа",
+          "open": false,
+          "visible": true
+        }
+      ],
+      "overflow": [],
+      "textLength": 10540,
+      "textSha256": "7b2384b8380bb2bff30ec8dc42a13a3bc90e0c1267477fdc5ba5a0ca7c1f0935",
+      "errors": [],
+      "contentVerification": {
+        "expectedParagraphs": 74,
+        "missingParagraphs": [],
+        "editionMatches": true,
+        "effectiveDateMatches": true,
+        "draftNoticePresent": false
+      },
+      "axe": {
+        "passes": 28,
+        "violations": []
+      },
+      "printButtonFocus": {
+        "active": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      "printButtonWorks": true,
+      "contentsInitiallyClosed": true,
+      "contentsOpened": true,
+      "anchorNavigation": {
+        "hash": "#section-14",
+        "location": "#section-14",
+        "targetExists": true
+      }
+    },
+    {
+      "key": "offer-light-768",
+      "kind": "offer",
+      "requestedTheme": "light",
+      "status": 200,
+      "title": "Публичная оферта — Суфлёр",
+      "heading": "Публичная оферта",
+      "theme": "light",
+      "width": 768,
+      "scrollWidth": 768,
+      "bodyWidth": 768,
+      "height": 8119,
+      "sections": [
+        {
+          "id": "section-1",
+          "text": "1. Термины"
+        },
+        {
+          "id": "section-2",
+          "text": "2. Общие положения и акцепт"
+        },
+        {
+          "id": "section-3",
+          "text": "3. Предмет договора"
+        },
+        {
+          "id": "section-4",
+          "text": "4. Стоимость и порядок оплаты"
+        },
+        {
+          "id": "section-5",
+          "text": "5. Срок доступа и продление"
+        },
+        {
+          "id": "section-6",
+          "text": "6. Возврат средств и отказ от договора"
+        },
+        {
+          "id": "section-7",
+          "text": "7. Права и обязанности Исполнителя"
+        },
+        {
+          "id": "section-8",
+          "text": "8. Права и обязанности Заказчика"
+        },
+        {
+          "id": "section-9",
+          "text": "9. Особенности работы искусственного интеллекта"
+        },
+        {
+          "id": "section-10",
+          "text": "10. Персональные данные и поручение обработки"
+        },
+        {
+          "id": "section-11",
+          "text": "11. Ответственность"
+        },
+        {
+          "id": "section-12",
+          "text": "12. Претензии и споры"
+        },
+        {
+          "id": "section-13",
+          "text": "13. Изменение оферты и срок действия"
+        },
+        {
+          "id": "section-14",
+          "text": "14. Реквизиты Исполнителя"
+        },
+        {
+          "text": "Другие документы"
+        }
+      ],
+      "anchors": [
+        {
+          "text": "1. Термины",
+          "href": "#section-1"
+        },
+        {
+          "text": "2. Общие положения и акцепт",
+          "href": "#section-2"
+        },
+        {
+          "text": "3. Предмет договора",
+          "href": "#section-3"
+        },
+        {
+          "text": "4. Стоимость и порядок оплаты",
+          "href": "#section-4"
+        },
+        {
+          "text": "5. Срок доступа и продление",
+          "href": "#section-5"
+        },
+        {
+          "text": "6. Возврат средств и отказ от договора",
+          "href": "#section-6"
+        },
+        {
+          "text": "7. Права и обязанности Исполнителя",
+          "href": "#section-7"
+        },
+        {
+          "text": "8. Права и обязанности Заказчика",
+          "href": "#section-8"
+        },
+        {
+          "text": "9. Особенности работы искусственного интеллекта",
+          "href": "#section-9"
+        },
+        {
+          "text": "10. Персональные данные и поручение обработки",
+          "href": "#section-10"
+        },
+        {
+          "text": "11. Ответственность",
+          "href": "#section-11"
+        },
+        {
+          "text": "12. Претензии и споры",
+          "href": "#section-12"
+        },
+        {
+          "text": "13. Изменение оферты и срок действия",
+          "href": "#section-13"
+        },
+        {
+          "text": "14. Реквизиты Исполнителя",
+          "href": "#section-14"
+        }
+      ],
+      "displayedDates": [
+        "2026-12-02"
+      ],
+      "documentSectionCount": 14,
+      "documentListItemCount": 5,
+      "documentParagraphCount": 51,
+      "paragraphCount": 57,
+      "listItemCount": 23,
+      "font": "onestCyrillic, \"onestCyrillic Fallback\", onestLatin, \"onestLatin Fallback\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "details": [
+        {
+          "summary": "Содержание документа",
+          "open": false,
+          "visible": true
+        }
+      ],
+      "overflow": [],
+      "textLength": 10540,
+      "textSha256": "7b2384b8380bb2bff30ec8dc42a13a3bc90e0c1267477fdc5ba5a0ca7c1f0935",
+      "errors": [],
+      "contentVerification": {
+        "expectedParagraphs": 74,
+        "missingParagraphs": [],
+        "editionMatches": true,
+        "effectiveDateMatches": true,
+        "draftNoticePresent": false
+      },
+      "printButtonFocus": {
+        "active": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      "printButtonWorks": true,
+      "contentsInitiallyClosed": true,
+      "contentsOpened": true,
+      "anchorNavigation": {
+        "hash": "#section-14",
+        "location": "#section-14",
+        "targetExists": true
+      }
+    },
+    {
+      "key": "offer-light-1440",
+      "kind": "offer",
+      "requestedTheme": "light",
+      "status": 200,
+      "title": "Публичная оферта — Суфлёр",
+      "heading": "Публичная оферта",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bodyWidth": 1440,
+      "height": 8159,
+      "sections": [
+        {
+          "id": "section-1",
+          "text": "1. Термины"
+        },
+        {
+          "id": "section-2",
+          "text": "2. Общие положения и акцепт"
+        },
+        {
+          "id": "section-3",
+          "text": "3. Предмет договора"
+        },
+        {
+          "id": "section-4",
+          "text": "4. Стоимость и порядок оплаты"
+        },
+        {
+          "id": "section-5",
+          "text": "5. Срок доступа и продление"
+        },
+        {
+          "id": "section-6",
+          "text": "6. Возврат средств и отказ от договора"
+        },
+        {
+          "id": "section-7",
+          "text": "7. Права и обязанности Исполнителя"
+        },
+        {
+          "id": "section-8",
+          "text": "8. Права и обязанности Заказчика"
+        },
+        {
+          "id": "section-9",
+          "text": "9. Особенности работы искусственного интеллекта"
+        },
+        {
+          "id": "section-10",
+          "text": "10. Персональные данные и поручение обработки"
+        },
+        {
+          "id": "section-11",
+          "text": "11. Ответственность"
+        },
+        {
+          "id": "section-12",
+          "text": "12. Претензии и споры"
+        },
+        {
+          "id": "section-13",
+          "text": "13. Изменение оферты и срок действия"
+        },
+        {
+          "id": "section-14",
+          "text": "14. Реквизиты Исполнителя"
+        },
+        {
+          "text": "Другие документы"
+        }
+      ],
+      "anchors": [
+        {
+          "text": "1. Термины",
+          "href": "#section-1"
+        },
+        {
+          "text": "2. Общие положения и акцепт",
+          "href": "#section-2"
+        },
+        {
+          "text": "3. Предмет договора",
+          "href": "#section-3"
+        },
+        {
+          "text": "4. Стоимость и порядок оплаты",
+          "href": "#section-4"
+        },
+        {
+          "text": "5. Срок доступа и продление",
+          "href": "#section-5"
+        },
+        {
+          "text": "6. Возврат средств и отказ от договора",
+          "href": "#section-6"
+        },
+        {
+          "text": "7. Права и обязанности Исполнителя",
+          "href": "#section-7"
+        },
+        {
+          "text": "8. Права и обязанности Заказчика",
+          "href": "#section-8"
+        },
+        {
+          "text": "9. Особенности работы искусственного интеллекта",
+          "href": "#section-9"
+        },
+        {
+          "text": "10. Персональные данные и поручение обработки",
+          "href": "#section-10"
+        },
+        {
+          "text": "11. Ответственность",
+          "href": "#section-11"
+        },
+        {
+          "text": "12. Претензии и споры",
+          "href": "#section-12"
+        },
+        {
+          "text": "13. Изменение оферты и срок действия",
+          "href": "#section-13"
+        },
+        {
+          "text": "14. Реквизиты Исполнителя",
+          "href": "#section-14"
+        },
+        {
+          "text": "К началу документа",
+          "href": "#document-title"
+        }
+      ],
+      "displayedDates": [
+        "2026-12-02"
+      ],
+      "documentSectionCount": 14,
+      "documentListItemCount": 5,
+      "documentParagraphCount": 51,
+      "paragraphCount": 57,
+      "listItemCount": 23,
+      "font": "onestCyrillic, \"onestCyrillic Fallback\", onestLatin, \"onestLatin Fallback\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "details": [
+        {
+          "summary": "Содержание документа",
+          "open": false,
+          "visible": false
+        }
+      ],
+      "overflow": [],
+      "textLength": 10540,
+      "textSha256": "7b2384b8380bb2bff30ec8dc42a13a3bc90e0c1267477fdc5ba5a0ca7c1f0935",
+      "errors": [],
+      "contentVerification": {
+        "expectedParagraphs": 74,
+        "missingParagraphs": [],
+        "editionMatches": true,
+        "effectiveDateMatches": true,
+        "draftNoticePresent": false
+      },
+      "axe": {
+        "passes": 27,
+        "violations": []
+      },
+      "printButtonFocus": {
+        "active": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      "printButtonWorks": true,
+      "anchorNavigation": {
+        "hash": "#section-14",
+        "location": "#section-14",
+        "targetExists": true
+      },
+      "print": {
+        "articleVisible": true,
+        "headings": 14,
+        "headerVisible": false,
+        "footerVisible": false,
+        "mainNavVisible": false
+      }
+    },
+    {
+      "key": "offer-dark-320",
+      "kind": "offer",
+      "requestedTheme": "dark",
+      "status": 200,
+      "title": "Публичная оферта — Суфлёр",
+      "heading": "Публичная оферта",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "bodyWidth": 320,
+      "height": 12900,
+      "sections": [
+        {
+          "id": "section-1",
+          "text": "1. Термины"
+        },
+        {
+          "id": "section-2",
+          "text": "2. Общие положения и акцепт"
+        },
+        {
+          "id": "section-3",
+          "text": "3. Предмет договора"
+        },
+        {
+          "id": "section-4",
+          "text": "4. Стоимость и порядок оплаты"
+        },
+        {
+          "id": "section-5",
+          "text": "5. Срок доступа и продление"
+        },
+        {
+          "id": "section-6",
+          "text": "6. Возврат средств и отказ от договора"
+        },
+        {
+          "id": "section-7",
+          "text": "7. Права и обязанности Исполнителя"
+        },
+        {
+          "id": "section-8",
+          "text": "8. Права и обязанности Заказчика"
+        },
+        {
+          "id": "section-9",
+          "text": "9. Особенности работы искусственного интеллекта"
+        },
+        {
+          "id": "section-10",
+          "text": "10. Персональные данные и поручение обработки"
+        },
+        {
+          "id": "section-11",
+          "text": "11. Ответственность"
+        },
+        {
+          "id": "section-12",
+          "text": "12. Претензии и споры"
+        },
+        {
+          "id": "section-13",
+          "text": "13. Изменение оферты и срок действия"
+        },
+        {
+          "id": "section-14",
+          "text": "14. Реквизиты Исполнителя"
+        },
+        {
+          "text": "Другие документы"
+        }
+      ],
+      "anchors": [
+        {
+          "text": "1. Термины",
+          "href": "#section-1"
+        },
+        {
+          "text": "2. Общие положения и акцепт",
+          "href": "#section-2"
+        },
+        {
+          "text": "3. Предмет договора",
+          "href": "#section-3"
+        },
+        {
+          "text": "4. Стоимость и порядок оплаты",
+          "href": "#section-4"
+        },
+        {
+          "text": "5. Срок доступа и продление",
+          "href": "#section-5"
+        },
+        {
+          "text": "6. Возврат средств и отказ от договора",
+          "href": "#section-6"
+        },
+        {
+          "text": "7. Права и обязанности Исполнителя",
+          "href": "#section-7"
+        },
+        {
+          "text": "8. Права и обязанности Заказчика",
+          "href": "#section-8"
+        },
+        {
+          "text": "9. Особенности работы искусственного интеллекта",
+          "href": "#section-9"
+        },
+        {
+          "text": "10. Персональные данные и поручение обработки",
+          "href": "#section-10"
+        },
+        {
+          "text": "11. Ответственность",
+          "href": "#section-11"
+        },
+        {
+          "text": "12. Претензии и споры",
+          "href": "#section-12"
+        },
+        {
+          "text": "13. Изменение оферты и срок действия",
+          "href": "#section-13"
+        },
+        {
+          "text": "14. Реквизиты Исполнителя",
+          "href": "#section-14"
+        }
+      ],
+      "displayedDates": [
+        "2026-12-02"
+      ],
+      "documentSectionCount": 14,
+      "documentListItemCount": 5,
+      "documentParagraphCount": 51,
+      "paragraphCount": 57,
+      "listItemCount": 23,
+      "font": "onestCyrillic, \"onestCyrillic Fallback\", onestLatin, \"onestLatin Fallback\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "details": [
+        {
+          "summary": "Содержание документа",
+          "open": false,
+          "visible": true
+        }
+      ],
+      "overflow": [],
+      "textLength": 10540,
+      "textSha256": "7b2384b8380bb2bff30ec8dc42a13a3bc90e0c1267477fdc5ba5a0ca7c1f0935",
+      "errors": [],
+      "contentVerification": {
+        "expectedParagraphs": 74,
+        "missingParagraphs": [],
+        "editionMatches": true,
+        "effectiveDateMatches": true,
+        "draftNoticePresent": false
+      },
+      "printButtonFocus": {
+        "active": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      "printButtonWorks": true,
+      "contentsInitiallyClosed": true,
+      "contentsOpened": true,
+      "anchorNavigation": {
+        "hash": "#section-14",
+        "location": "#section-14",
+        "targetExists": true
+      }
+    },
+    {
+      "key": "offer-dark-390",
+      "kind": "offer",
+      "requestedTheme": "dark",
+      "status": 200,
+      "title": "Публичная оферта — Суфлёр",
+      "heading": "Публичная оферта",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "height": 10790,
+      "sections": [
+        {
+          "id": "section-1",
+          "text": "1. Термины"
+        },
+        {
+          "id": "section-2",
+          "text": "2. Общие положения и акцепт"
+        },
+        {
+          "id": "section-3",
+          "text": "3. Предмет договора"
+        },
+        {
+          "id": "section-4",
+          "text": "4. Стоимость и порядок оплаты"
+        },
+        {
+          "id": "section-5",
+          "text": "5. Срок доступа и продление"
+        },
+        {
+          "id": "section-6",
+          "text": "6. Возврат средств и отказ от договора"
+        },
+        {
+          "id": "section-7",
+          "text": "7. Права и обязанности Исполнителя"
+        },
+        {
+          "id": "section-8",
+          "text": "8. Права и обязанности Заказчика"
+        },
+        {
+          "id": "section-9",
+          "text": "9. Особенности работы искусственного интеллекта"
+        },
+        {
+          "id": "section-10",
+          "text": "10. Персональные данные и поручение обработки"
+        },
+        {
+          "id": "section-11",
+          "text": "11. Ответственность"
+        },
+        {
+          "id": "section-12",
+          "text": "12. Претензии и споры"
+        },
+        {
+          "id": "section-13",
+          "text": "13. Изменение оферты и срок действия"
+        },
+        {
+          "id": "section-14",
+          "text": "14. Реквизиты Исполнителя"
+        },
+        {
+          "text": "Другие документы"
+        }
+      ],
+      "anchors": [
+        {
+          "text": "1. Термины",
+          "href": "#section-1"
+        },
+        {
+          "text": "2. Общие положения и акцепт",
+          "href": "#section-2"
+        },
+        {
+          "text": "3. Предмет договора",
+          "href": "#section-3"
+        },
+        {
+          "text": "4. Стоимость и порядок оплаты",
+          "href": "#section-4"
+        },
+        {
+          "text": "5. Срок доступа и продление",
+          "href": "#section-5"
+        },
+        {
+          "text": "6. Возврат средств и отказ от договора",
+          "href": "#section-6"
+        },
+        {
+          "text": "7. Права и обязанности Исполнителя",
+          "href": "#section-7"
+        },
+        {
+          "text": "8. Права и обязанности Заказчика",
+          "href": "#section-8"
+        },
+        {
+          "text": "9. Особенности работы искусственного интеллекта",
+          "href": "#section-9"
+        },
+        {
+          "text": "10. Персональные данные и поручение обработки",
+          "href": "#section-10"
+        },
+        {
+          "text": "11. Ответственность",
+          "href": "#section-11"
+        },
+        {
+          "text": "12. Претензии и споры",
+          "href": "#section-12"
+        },
+        {
+          "text": "13. Изменение оферты и срок действия",
+          "href": "#section-13"
+        },
+        {
+          "text": "14. Реквизиты Исполнителя",
+          "href": "#section-14"
+        }
+      ],
+      "displayedDates": [
+        "2026-12-02"
+      ],
+      "documentSectionCount": 14,
+      "documentListItemCount": 5,
+      "documentParagraphCount": 51,
+      "paragraphCount": 57,
+      "listItemCount": 23,
+      "font": "onestCyrillic, \"onestCyrillic Fallback\", onestLatin, \"onestLatin Fallback\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "details": [
+        {
+          "summary": "Содержание документа",
+          "open": false,
+          "visible": true
+        }
+      ],
+      "overflow": [],
+      "textLength": 10540,
+      "textSha256": "7b2384b8380bb2bff30ec8dc42a13a3bc90e0c1267477fdc5ba5a0ca7c1f0935",
+      "errors": [],
+      "contentVerification": {
+        "expectedParagraphs": 74,
+        "missingParagraphs": [],
+        "editionMatches": true,
+        "effectiveDateMatches": true,
+        "draftNoticePresent": false
+      },
+      "axe": {
+        "passes": 28,
+        "violations": []
+      },
+      "printButtonFocus": {
+        "active": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      "printButtonWorks": true,
+      "contentsInitiallyClosed": true,
+      "contentsOpened": true,
+      "anchorNavigation": {
+        "hash": "#section-14",
+        "location": "#section-14",
+        "targetExists": true
+      }
+    },
+    {
+      "key": "offer-dark-768",
+      "kind": "offer",
+      "requestedTheme": "dark",
+      "status": 200,
+      "title": "Публичная оферта — Суфлёр",
+      "heading": "Публичная оферта",
+      "theme": "dark",
+      "width": 768,
+      "scrollWidth": 768,
+      "bodyWidth": 768,
+      "height": 8119,
+      "sections": [
+        {
+          "id": "section-1",
+          "text": "1. Термины"
+        },
+        {
+          "id": "section-2",
+          "text": "2. Общие положения и акцепт"
+        },
+        {
+          "id": "section-3",
+          "text": "3. Предмет договора"
+        },
+        {
+          "id": "section-4",
+          "text": "4. Стоимость и порядок оплаты"
+        },
+        {
+          "id": "section-5",
+          "text": "5. Срок доступа и продление"
+        },
+        {
+          "id": "section-6",
+          "text": "6. Возврат средств и отказ от договора"
+        },
+        {
+          "id": "section-7",
+          "text": "7. Права и обязанности Исполнителя"
+        },
+        {
+          "id": "section-8",
+          "text": "8. Права и обязанности Заказчика"
+        },
+        {
+          "id": "section-9",
+          "text": "9. Особенности работы искусственного интеллекта"
+        },
+        {
+          "id": "section-10",
+          "text": "10. Персональные данные и поручение обработки"
+        },
+        {
+          "id": "section-11",
+          "text": "11. Ответственность"
+        },
+        {
+          "id": "section-12",
+          "text": "12. Претензии и споры"
+        },
+        {
+          "id": "section-13",
+          "text": "13. Изменение оферты и срок действия"
+        },
+        {
+          "id": "section-14",
+          "text": "14. Реквизиты Исполнителя"
+        },
+        {
+          "text": "Другие документы"
+        }
+      ],
+      "anchors": [
+        {
+          "text": "1. Термины",
+          "href": "#section-1"
+        },
+        {
+          "text": "2. Общие положения и акцепт",
+          "href": "#section-2"
+        },
+        {
+          "text": "3. Предмет договора",
+          "href": "#section-3"
+        },
+        {
+          "text": "4. Стоимость и порядок оплаты",
+          "href": "#section-4"
+        },
+        {
+          "text": "5. Срок доступа и продление",
+          "href": "#section-5"
+        },
+        {
+          "text": "6. Возврат средств и отказ от договора",
+          "href": "#section-6"
+        },
+        {
+          "text": "7. Права и обязанности Исполнителя",
+          "href": "#section-7"
+        },
+        {
+          "text": "8. Права и обязанности Заказчика",
+          "href": "#section-8"
+        },
+        {
+          "text": "9. Особенности работы искусственного интеллекта",
+          "href": "#section-9"
+        },
+        {
+          "text": "10. Персональные данные и поручение обработки",
+          "href": "#section-10"
+        },
+        {
+          "text": "11. Ответственность",
+          "href": "#section-11"
+        },
+        {
+          "text": "12. Претензии и споры",
+          "href": "#section-12"
+        },
+        {
+          "text": "13. Изменение оферты и срок действия",
+          "href": "#section-13"
+        },
+        {
+          "text": "14. Реквизиты Исполнителя",
+          "href": "#section-14"
+        }
+      ],
+      "displayedDates": [
+        "2026-12-02"
+      ],
+      "documentSectionCount": 14,
+      "documentListItemCount": 5,
+      "documentParagraphCount": 51,
+      "paragraphCount": 57,
+      "listItemCount": 23,
+      "font": "onestCyrillic, \"onestCyrillic Fallback\", onestLatin, \"onestLatin Fallback\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "details": [
+        {
+          "summary": "Содержание документа",
+          "open": false,
+          "visible": true
+        }
+      ],
+      "overflow": [],
+      "textLength": 10540,
+      "textSha256": "7b2384b8380bb2bff30ec8dc42a13a3bc90e0c1267477fdc5ba5a0ca7c1f0935",
+      "errors": [],
+      "contentVerification": {
+        "expectedParagraphs": 74,
+        "missingParagraphs": [],
+        "editionMatches": true,
+        "effectiveDateMatches": true,
+        "draftNoticePresent": false
+      },
+      "printButtonFocus": {
+        "active": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      "printButtonWorks": true,
+      "contentsInitiallyClosed": true,
+      "contentsOpened": true,
+      "anchorNavigation": {
+        "hash": "#section-14",
+        "location": "#section-14",
+        "targetExists": true
+      }
+    },
+    {
+      "key": "offer-dark-1440",
+      "kind": "offer",
+      "requestedTheme": "dark",
+      "status": 200,
+      "title": "Публичная оферта — Суфлёр",
+      "heading": "Публичная оферта",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bodyWidth": 1440,
+      "height": 8159,
+      "sections": [
+        {
+          "id": "section-1",
+          "text": "1. Термины"
+        },
+        {
+          "id": "section-2",
+          "text": "2. Общие положения и акцепт"
+        },
+        {
+          "id": "section-3",
+          "text": "3. Предмет договора"
+        },
+        {
+          "id": "section-4",
+          "text": "4. Стоимость и порядок оплаты"
+        },
+        {
+          "id": "section-5",
+          "text": "5. Срок доступа и продление"
+        },
+        {
+          "id": "section-6",
+          "text": "6. Возврат средств и отказ от договора"
+        },
+        {
+          "id": "section-7",
+          "text": "7. Права и обязанности Исполнителя"
+        },
+        {
+          "id": "section-8",
+          "text": "8. Права и обязанности Заказчика"
+        },
+        {
+          "id": "section-9",
+          "text": "9. Особенности работы искусственного интеллекта"
+        },
+        {
+          "id": "section-10",
+          "text": "10. Персональные данные и поручение обработки"
+        },
+        {
+          "id": "section-11",
+          "text": "11. Ответственность"
+        },
+        {
+          "id": "section-12",
+          "text": "12. Претензии и споры"
+        },
+        {
+          "id": "section-13",
+          "text": "13. Изменение оферты и срок действия"
+        },
+        {
+          "id": "section-14",
+          "text": "14. Реквизиты Исполнителя"
+        },
+        {
+          "text": "Другие документы"
+        }
+      ],
+      "anchors": [
+        {
+          "text": "1. Термины",
+          "href": "#section-1"
+        },
+        {
+          "text": "2. Общие положения и акцепт",
+          "href": "#section-2"
+        },
+        {
+          "text": "3. Предмет договора",
+          "href": "#section-3"
+        },
+        {
+          "text": "4. Стоимость и порядок оплаты",
+          "href": "#section-4"
+        },
+        {
+          "text": "5. Срок доступа и продление",
+          "href": "#section-5"
+        },
+        {
+          "text": "6. Возврат средств и отказ от договора",
+          "href": "#section-6"
+        },
+        {
+          "text": "7. Права и обязанности Исполнителя",
+          "href": "#section-7"
+        },
+        {
+          "text": "8. Права и обязанности Заказчика",
+          "href": "#section-8"
+        },
+        {
+          "text": "9. Особенности работы искусственного интеллекта",
+          "href": "#section-9"
+        },
+        {
+          "text": "10. Персональные данные и поручение обработки",
+          "href": "#section-10"
+        },
+        {
+          "text": "11. Ответственность",
+          "href": "#section-11"
+        },
+        {
+          "text": "12. Претензии и споры",
+          "href": "#section-12"
+        },
+        {
+          "text": "13. Изменение оферты и срок действия",
+          "href": "#section-13"
+        },
+        {
+          "text": "14. Реквизиты Исполнителя",
+          "href": "#section-14"
+        },
+        {
+          "text": "К началу документа",
+          "href": "#document-title"
+        }
+      ],
+      "displayedDates": [
+        "2026-12-02"
+      ],
+      "documentSectionCount": 14,
+      "documentListItemCount": 5,
+      "documentParagraphCount": 51,
+      "paragraphCount": 57,
+      "listItemCount": 23,
+      "font": "onestCyrillic, \"onestCyrillic Fallback\", onestLatin, \"onestLatin Fallback\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "details": [
+        {
+          "summary": "Содержание документа",
+          "open": false,
+          "visible": false
+        }
+      ],
+      "overflow": [],
+      "textLength": 10540,
+      "textSha256": "7b2384b8380bb2bff30ec8dc42a13a3bc90e0c1267477fdc5ba5a0ca7c1f0935",
+      "errors": [],
+      "contentVerification": {
+        "expectedParagraphs": 74,
+        "missingParagraphs": [],
+        "editionMatches": true,
+        "effectiveDateMatches": true,
+        "draftNoticePresent": false
+      },
+      "axe": {
+        "passes": 27,
+        "violations": []
+      },
+      "printButtonFocus": {
+        "active": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      "printButtonWorks": true,
+      "anchorNavigation": {
+        "hash": "#section-14",
+        "location": "#section-14",
+        "targetExists": true
+      }
+    },
+    {
+      "key": "privacy-light-320",
+      "kind": "privacy",
+      "requestedTheme": "light",
+      "status": 200,
+      "title": "Политика конфиденциальности — Суфлёр",
+      "heading": "Политика конфиденциальности",
+      "theme": "light",
+      "width": 320,
+      "scrollWidth": 320,
+      "bodyWidth": 320,
+      "height": 13687,
+      "sections": [
+        {
+          "id": "section-1",
+          "text": "1. Общие положения"
+        },
+        {
+          "id": "section-2",
+          "text": "2. Какие данные мы обрабатываем"
+        },
+        {
+          "id": "section-3",
+          "text": "3. Цели обработки"
+        },
+        {
+          "id": "section-4",
+          "text": "4. Правовые основания обработки"
+        },
+        {
+          "id": "section-5",
+          "text": "5. Передача данных третьим лицам"
+        },
+        {
+          "id": "section-6",
+          "text": "6. Хранение и сроки"
+        },
+        {
+          "id": "section-7",
+          "text": "7. Права Пользователя"
+        },
+        {
+          "id": "section-8",
+          "text": "8. Cookie и аналитика"
+        },
+        {
+          "id": "section-9",
+          "text": "9. Защита данных"
+        },
+        {
+          "id": "section-10",
+          "text": "10. Возраст Пользователей"
+        },
+        {
+          "id": "section-11",
+          "text": "11. Изменения Политики"
+        },
+        {
+          "id": "section-12",
+          "text": "12. Контакты и реквизиты"
+        },
+        {
+          "text": "Другие документы"
+        }
+      ],
+      "anchors": [
+        {
+          "text": "1. Общие положения",
+          "href": "#section-1"
+        },
+        {
+          "text": "2. Какие данные мы обрабатываем",
+          "href": "#section-2"
+        },
+        {
+          "text": "3. Цели обработки",
+          "href": "#section-3"
+        },
+        {
+          "text": "4. Правовые основания обработки",
+          "href": "#section-4"
+        },
+        {
+          "text": "5. Передача данных третьим лицам",
+          "href": "#section-5"
+        },
+        {
+          "text": "6. Хранение и сроки",
+          "href": "#section-6"
+        },
+        {
+          "text": "7. Права Пользователя",
+          "href": "#section-7"
+        },
+        {
+          "text": "8. Cookie и аналитика",
+          "href": "#section-8"
+        },
+        {
+          "text": "9. Защита данных",
+          "href": "#section-9"
+        },
+        {
+          "text": "10. Возраст Пользователей",
+          "href": "#section-10"
+        },
+        {
+          "text": "11. Изменения Политики",
+          "href": "#section-11"
+        },
+        {
+          "text": "12. Контакты и реквизиты",
+          "href": "#section-12"
+        }
+      ],
+      "displayedDates": [
+        "2026-12-02"
+      ],
+      "documentSectionCount": 12,
+      "documentListItemCount": 22,
+      "documentParagraphCount": 47,
+      "paragraphCount": 53,
+      "listItemCount": 38,
+      "font": "onestCyrillic, \"onestCyrillic Fallback\", onestLatin, \"onestLatin Fallback\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "details": [
+        {
+          "summary": "Содержание документа",
+          "open": false,
+          "visible": true
+        }
+      ],
+      "overflow": [],
+      "textLength": 11178,
+      "textSha256": "25386c487548824850f5586d944b87e1f7643b544857ec05e9469b97344478e0",
+      "errors": [],
+      "contentVerification": {
+        "expectedParagraphs": 85,
+        "missingParagraphs": [],
+        "editionMatches": true,
+        "effectiveDateMatches": true,
+        "draftNoticePresent": false
+      },
+      "printButtonFocus": {
+        "active": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      "printButtonWorks": true,
+      "contentsInitiallyClosed": true,
+      "contentsOpened": true,
+      "anchorNavigation": {
+        "hash": "#section-12",
+        "location": "#section-12",
+        "targetExists": true
+      }
+    },
+    {
+      "key": "privacy-light-390",
+      "kind": "privacy",
+      "requestedTheme": "light",
+      "status": 200,
+      "title": "Политика конфиденциальности — Суфлёр",
+      "heading": "Политика конфиденциальности",
+      "theme": "light",
+      "width": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "height": 11489,
+      "sections": [
+        {
+          "id": "section-1",
+          "text": "1. Общие положения"
+        },
+        {
+          "id": "section-2",
+          "text": "2. Какие данные мы обрабатываем"
+        },
+        {
+          "id": "section-3",
+          "text": "3. Цели обработки"
+        },
+        {
+          "id": "section-4",
+          "text": "4. Правовые основания обработки"
+        },
+        {
+          "id": "section-5",
+          "text": "5. Передача данных третьим лицам"
+        },
+        {
+          "id": "section-6",
+          "text": "6. Хранение и сроки"
+        },
+        {
+          "id": "section-7",
+          "text": "7. Права Пользователя"
+        },
+        {
+          "id": "section-8",
+          "text": "8. Cookie и аналитика"
+        },
+        {
+          "id": "section-9",
+          "text": "9. Защита данных"
+        },
+        {
+          "id": "section-10",
+          "text": "10. Возраст Пользователей"
+        },
+        {
+          "id": "section-11",
+          "text": "11. Изменения Политики"
+        },
+        {
+          "id": "section-12",
+          "text": "12. Контакты и реквизиты"
+        },
+        {
+          "text": "Другие документы"
+        }
+      ],
+      "anchors": [
+        {
+          "text": "1. Общие положения",
+          "href": "#section-1"
+        },
+        {
+          "text": "2. Какие данные мы обрабатываем",
+          "href": "#section-2"
+        },
+        {
+          "text": "3. Цели обработки",
+          "href": "#section-3"
+        },
+        {
+          "text": "4. Правовые основания обработки",
+          "href": "#section-4"
+        },
+        {
+          "text": "5. Передача данных третьим лицам",
+          "href": "#section-5"
+        },
+        {
+          "text": "6. Хранение и сроки",
+          "href": "#section-6"
+        },
+        {
+          "text": "7. Права Пользователя",
+          "href": "#section-7"
+        },
+        {
+          "text": "8. Cookie и аналитика",
+          "href": "#section-8"
+        },
+        {
+          "text": "9. Защита данных",
+          "href": "#section-9"
+        },
+        {
+          "text": "10. Возраст Пользователей",
+          "href": "#section-10"
+        },
+        {
+          "text": "11. Изменения Политики",
+          "href": "#section-11"
+        },
+        {
+          "text": "12. Контакты и реквизиты",
+          "href": "#section-12"
+        }
+      ],
+      "displayedDates": [
+        "2026-12-02"
+      ],
+      "documentSectionCount": 12,
+      "documentListItemCount": 22,
+      "documentParagraphCount": 47,
+      "paragraphCount": 53,
+      "listItemCount": 38,
+      "font": "onestCyrillic, \"onestCyrillic Fallback\", onestLatin, \"onestLatin Fallback\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "details": [
+        {
+          "summary": "Содержание документа",
+          "open": false,
+          "visible": true
+        }
+      ],
+      "overflow": [],
+      "textLength": 11178,
+      "textSha256": "25386c487548824850f5586d944b87e1f7643b544857ec05e9469b97344478e0",
+      "errors": [],
+      "contentVerification": {
+        "expectedParagraphs": 85,
+        "missingParagraphs": [],
+        "editionMatches": true,
+        "effectiveDateMatches": true,
+        "draftNoticePresent": false
+      },
+      "axe": {
+        "passes": 28,
+        "violations": []
+      },
+      "printButtonFocus": {
+        "active": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      "printButtonWorks": true,
+      "contentsInitiallyClosed": true,
+      "contentsOpened": true,
+      "anchorNavigation": {
+        "hash": "#section-12",
+        "location": "#section-12",
+        "targetExists": true
+      }
+    },
+    {
+      "key": "privacy-light-768",
+      "kind": "privacy",
+      "requestedTheme": "light",
+      "status": 200,
+      "title": "Политика конфиденциальности — Суфлёр",
+      "heading": "Политика конфиденциальности",
+      "theme": "light",
+      "width": 768,
+      "scrollWidth": 768,
+      "bodyWidth": 768,
+      "height": 8529,
+      "sections": [
+        {
+          "id": "section-1",
+          "text": "1. Общие положения"
+        },
+        {
+          "id": "section-2",
+          "text": "2. Какие данные мы обрабатываем"
+        },
+        {
+          "id": "section-3",
+          "text": "3. Цели обработки"
+        },
+        {
+          "id": "section-4",
+          "text": "4. Правовые основания обработки"
+        },
+        {
+          "id": "section-5",
+          "text": "5. Передача данных третьим лицам"
+        },
+        {
+          "id": "section-6",
+          "text": "6. Хранение и сроки"
+        },
+        {
+          "id": "section-7",
+          "text": "7. Права Пользователя"
+        },
+        {
+          "id": "section-8",
+          "text": "8. Cookie и аналитика"
+        },
+        {
+          "id": "section-9",
+          "text": "9. Защита данных"
+        },
+        {
+          "id": "section-10",
+          "text": "10. Возраст Пользователей"
+        },
+        {
+          "id": "section-11",
+          "text": "11. Изменения Политики"
+        },
+        {
+          "id": "section-12",
+          "text": "12. Контакты и реквизиты"
+        },
+        {
+          "text": "Другие документы"
+        }
+      ],
+      "anchors": [
+        {
+          "text": "1. Общие положения",
+          "href": "#section-1"
+        },
+        {
+          "text": "2. Какие данные мы обрабатываем",
+          "href": "#section-2"
+        },
+        {
+          "text": "3. Цели обработки",
+          "href": "#section-3"
+        },
+        {
+          "text": "4. Правовые основания обработки",
+          "href": "#section-4"
+        },
+        {
+          "text": "5. Передача данных третьим лицам",
+          "href": "#section-5"
+        },
+        {
+          "text": "6. Хранение и сроки",
+          "href": "#section-6"
+        },
+        {
+          "text": "7. Права Пользователя",
+          "href": "#section-7"
+        },
+        {
+          "text": "8. Cookie и аналитика",
+          "href": "#section-8"
+        },
+        {
+          "text": "9. Защита данных",
+          "href": "#section-9"
+        },
+        {
+          "text": "10. Возраст Пользователей",
+          "href": "#section-10"
+        },
+        {
+          "text": "11. Изменения Политики",
+          "href": "#section-11"
+        },
+        {
+          "text": "12. Контакты и реквизиты",
+          "href": "#section-12"
+        }
+      ],
+      "displayedDates": [
+        "2026-12-02"
+      ],
+      "documentSectionCount": 12,
+      "documentListItemCount": 22,
+      "documentParagraphCount": 47,
+      "paragraphCount": 53,
+      "listItemCount": 38,
+      "font": "onestCyrillic, \"onestCyrillic Fallback\", onestLatin, \"onestLatin Fallback\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "details": [
+        {
+          "summary": "Содержание документа",
+          "open": false,
+          "visible": true
+        }
+      ],
+      "overflow": [],
+      "textLength": 11178,
+      "textSha256": "25386c487548824850f5586d944b87e1f7643b544857ec05e9469b97344478e0",
+      "errors": [],
+      "contentVerification": {
+        "expectedParagraphs": 85,
+        "missingParagraphs": [],
+        "editionMatches": true,
+        "effectiveDateMatches": true,
+        "draftNoticePresent": false
+      },
+      "printButtonFocus": {
+        "active": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      "printButtonWorks": true,
+      "contentsInitiallyClosed": true,
+      "contentsOpened": true,
+      "anchorNavigation": {
+        "hash": "#section-12",
+        "location": "#section-12",
+        "targetExists": true
+      }
+    },
+    {
+      "key": "privacy-light-1440",
+      "kind": "privacy",
+      "requestedTheme": "light",
+      "status": 200,
+      "title": "Политика конфиденциальности — Суфлёр",
+      "heading": "Политика конфиденциальности",
+      "theme": "light",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bodyWidth": 1440,
+      "height": 8544,
+      "sections": [
+        {
+          "id": "section-1",
+          "text": "1. Общие положения"
+        },
+        {
+          "id": "section-2",
+          "text": "2. Какие данные мы обрабатываем"
+        },
+        {
+          "id": "section-3",
+          "text": "3. Цели обработки"
+        },
+        {
+          "id": "section-4",
+          "text": "4. Правовые основания обработки"
+        },
+        {
+          "id": "section-5",
+          "text": "5. Передача данных третьим лицам"
+        },
+        {
+          "id": "section-6",
+          "text": "6. Хранение и сроки"
+        },
+        {
+          "id": "section-7",
+          "text": "7. Права Пользователя"
+        },
+        {
+          "id": "section-8",
+          "text": "8. Cookie и аналитика"
+        },
+        {
+          "id": "section-9",
+          "text": "9. Защита данных"
+        },
+        {
+          "id": "section-10",
+          "text": "10. Возраст Пользователей"
+        },
+        {
+          "id": "section-11",
+          "text": "11. Изменения Политики"
+        },
+        {
+          "id": "section-12",
+          "text": "12. Контакты и реквизиты"
+        },
+        {
+          "text": "Другие документы"
+        }
+      ],
+      "anchors": [
+        {
+          "text": "1. Общие положения",
+          "href": "#section-1"
+        },
+        {
+          "text": "2. Какие данные мы обрабатываем",
+          "href": "#section-2"
+        },
+        {
+          "text": "3. Цели обработки",
+          "href": "#section-3"
+        },
+        {
+          "text": "4. Правовые основания обработки",
+          "href": "#section-4"
+        },
+        {
+          "text": "5. Передача данных третьим лицам",
+          "href": "#section-5"
+        },
+        {
+          "text": "6. Хранение и сроки",
+          "href": "#section-6"
+        },
+        {
+          "text": "7. Права Пользователя",
+          "href": "#section-7"
+        },
+        {
+          "text": "8. Cookie и аналитика",
+          "href": "#section-8"
+        },
+        {
+          "text": "9. Защита данных",
+          "href": "#section-9"
+        },
+        {
+          "text": "10. Возраст Пользователей",
+          "href": "#section-10"
+        },
+        {
+          "text": "11. Изменения Политики",
+          "href": "#section-11"
+        },
+        {
+          "text": "12. Контакты и реквизиты",
+          "href": "#section-12"
+        },
+        {
+          "text": "К началу документа",
+          "href": "#document-title"
+        }
+      ],
+      "displayedDates": [
+        "2026-12-02"
+      ],
+      "documentSectionCount": 12,
+      "documentListItemCount": 22,
+      "documentParagraphCount": 47,
+      "paragraphCount": 53,
+      "listItemCount": 38,
+      "font": "onestCyrillic, \"onestCyrillic Fallback\", onestLatin, \"onestLatin Fallback\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "details": [
+        {
+          "summary": "Содержание документа",
+          "open": false,
+          "visible": false
+        }
+      ],
+      "overflow": [],
+      "textLength": 11178,
+      "textSha256": "25386c487548824850f5586d944b87e1f7643b544857ec05e9469b97344478e0",
+      "errors": [],
+      "contentVerification": {
+        "expectedParagraphs": 85,
+        "missingParagraphs": [],
+        "editionMatches": true,
+        "effectiveDateMatches": true,
+        "draftNoticePresent": false
+      },
+      "axe": {
+        "passes": 27,
+        "violations": []
+      },
+      "printButtonFocus": {
+        "active": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      "printButtonWorks": true,
+      "anchorNavigation": {
+        "hash": "#section-12",
+        "location": "#section-12",
+        "targetExists": true
+      },
+      "print": {
+        "articleVisible": true,
+        "headings": 12,
+        "headerVisible": false,
+        "footerVisible": false,
+        "mainNavVisible": false
+      }
+    },
+    {
+      "key": "privacy-dark-320",
+      "kind": "privacy",
+      "requestedTheme": "dark",
+      "status": 200,
+      "title": "Политика конфиденциальности — Суфлёр",
+      "heading": "Политика конфиденциальности",
+      "theme": "dark",
+      "width": 320,
+      "scrollWidth": 320,
+      "bodyWidth": 320,
+      "height": 13687,
+      "sections": [
+        {
+          "id": "section-1",
+          "text": "1. Общие положения"
+        },
+        {
+          "id": "section-2",
+          "text": "2. Какие данные мы обрабатываем"
+        },
+        {
+          "id": "section-3",
+          "text": "3. Цели обработки"
+        },
+        {
+          "id": "section-4",
+          "text": "4. Правовые основания обработки"
+        },
+        {
+          "id": "section-5",
+          "text": "5. Передача данных третьим лицам"
+        },
+        {
+          "id": "section-6",
+          "text": "6. Хранение и сроки"
+        },
+        {
+          "id": "section-7",
+          "text": "7. Права Пользователя"
+        },
+        {
+          "id": "section-8",
+          "text": "8. Cookie и аналитика"
+        },
+        {
+          "id": "section-9",
+          "text": "9. Защита данных"
+        },
+        {
+          "id": "section-10",
+          "text": "10. Возраст Пользователей"
+        },
+        {
+          "id": "section-11",
+          "text": "11. Изменения Политики"
+        },
+        {
+          "id": "section-12",
+          "text": "12. Контакты и реквизиты"
+        },
+        {
+          "text": "Другие документы"
+        }
+      ],
+      "anchors": [
+        {
+          "text": "1. Общие положения",
+          "href": "#section-1"
+        },
+        {
+          "text": "2. Какие данные мы обрабатываем",
+          "href": "#section-2"
+        },
+        {
+          "text": "3. Цели обработки",
+          "href": "#section-3"
+        },
+        {
+          "text": "4. Правовые основания обработки",
+          "href": "#section-4"
+        },
+        {
+          "text": "5. Передача данных третьим лицам",
+          "href": "#section-5"
+        },
+        {
+          "text": "6. Хранение и сроки",
+          "href": "#section-6"
+        },
+        {
+          "text": "7. Права Пользователя",
+          "href": "#section-7"
+        },
+        {
+          "text": "8. Cookie и аналитика",
+          "href": "#section-8"
+        },
+        {
+          "text": "9. Защита данных",
+          "href": "#section-9"
+        },
+        {
+          "text": "10. Возраст Пользователей",
+          "href": "#section-10"
+        },
+        {
+          "text": "11. Изменения Политики",
+          "href": "#section-11"
+        },
+        {
+          "text": "12. Контакты и реквизиты",
+          "href": "#section-12"
+        }
+      ],
+      "displayedDates": [
+        "2026-12-02"
+      ],
+      "documentSectionCount": 12,
+      "documentListItemCount": 22,
+      "documentParagraphCount": 47,
+      "paragraphCount": 53,
+      "listItemCount": 38,
+      "font": "onestCyrillic, \"onestCyrillic Fallback\", onestLatin, \"onestLatin Fallback\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "details": [
+        {
+          "summary": "Содержание документа",
+          "open": false,
+          "visible": true
+        }
+      ],
+      "overflow": [],
+      "textLength": 11178,
+      "textSha256": "25386c487548824850f5586d944b87e1f7643b544857ec05e9469b97344478e0",
+      "errors": [],
+      "contentVerification": {
+        "expectedParagraphs": 85,
+        "missingParagraphs": [],
+        "editionMatches": true,
+        "effectiveDateMatches": true,
+        "draftNoticePresent": false
+      },
+      "printButtonFocus": {
+        "active": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      "printButtonWorks": true,
+      "contentsInitiallyClosed": true,
+      "contentsOpened": true,
+      "anchorNavigation": {
+        "hash": "#section-12",
+        "location": "#section-12",
+        "targetExists": true
+      }
+    },
+    {
+      "key": "privacy-dark-390",
+      "kind": "privacy",
+      "requestedTheme": "dark",
+      "status": 200,
+      "title": "Политика конфиденциальности — Суфлёр",
+      "heading": "Политика конфиденциальности",
+      "theme": "dark",
+      "width": 390,
+      "scrollWidth": 390,
+      "bodyWidth": 390,
+      "height": 11489,
+      "sections": [
+        {
+          "id": "section-1",
+          "text": "1. Общие положения"
+        },
+        {
+          "id": "section-2",
+          "text": "2. Какие данные мы обрабатываем"
+        },
+        {
+          "id": "section-3",
+          "text": "3. Цели обработки"
+        },
+        {
+          "id": "section-4",
+          "text": "4. Правовые основания обработки"
+        },
+        {
+          "id": "section-5",
+          "text": "5. Передача данных третьим лицам"
+        },
+        {
+          "id": "section-6",
+          "text": "6. Хранение и сроки"
+        },
+        {
+          "id": "section-7",
+          "text": "7. Права Пользователя"
+        },
+        {
+          "id": "section-8",
+          "text": "8. Cookie и аналитика"
+        },
+        {
+          "id": "section-9",
+          "text": "9. Защита данных"
+        },
+        {
+          "id": "section-10",
+          "text": "10. Возраст Пользователей"
+        },
+        {
+          "id": "section-11",
+          "text": "11. Изменения Политики"
+        },
+        {
+          "id": "section-12",
+          "text": "12. Контакты и реквизиты"
+        },
+        {
+          "text": "Другие документы"
+        }
+      ],
+      "anchors": [
+        {
+          "text": "1. Общие положения",
+          "href": "#section-1"
+        },
+        {
+          "text": "2. Какие данные мы обрабатываем",
+          "href": "#section-2"
+        },
+        {
+          "text": "3. Цели обработки",
+          "href": "#section-3"
+        },
+        {
+          "text": "4. Правовые основания обработки",
+          "href": "#section-4"
+        },
+        {
+          "text": "5. Передача данных третьим лицам",
+          "href": "#section-5"
+        },
+        {
+          "text": "6. Хранение и сроки",
+          "href": "#section-6"
+        },
+        {
+          "text": "7. Права Пользователя",
+          "href": "#section-7"
+        },
+        {
+          "text": "8. Cookie и аналитика",
+          "href": "#section-8"
+        },
+        {
+          "text": "9. Защита данных",
+          "href": "#section-9"
+        },
+        {
+          "text": "10. Возраст Пользователей",
+          "href": "#section-10"
+        },
+        {
+          "text": "11. Изменения Политики",
+          "href": "#section-11"
+        },
+        {
+          "text": "12. Контакты и реквизиты",
+          "href": "#section-12"
+        }
+      ],
+      "displayedDates": [
+        "2026-12-02"
+      ],
+      "documentSectionCount": 12,
+      "documentListItemCount": 22,
+      "documentParagraphCount": 47,
+      "paragraphCount": 53,
+      "listItemCount": 38,
+      "font": "onestCyrillic, \"onestCyrillic Fallback\", onestLatin, \"onestLatin Fallback\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "details": [
+        {
+          "summary": "Содержание документа",
+          "open": false,
+          "visible": true
+        }
+      ],
+      "overflow": [],
+      "textLength": 11178,
+      "textSha256": "25386c487548824850f5586d944b87e1f7643b544857ec05e9469b97344478e0",
+      "errors": [],
+      "contentVerification": {
+        "expectedParagraphs": 85,
+        "missingParagraphs": [],
+        "editionMatches": true,
+        "effectiveDateMatches": true,
+        "draftNoticePresent": false
+      },
+      "axe": {
+        "passes": 28,
+        "violations": []
+      },
+      "printButtonFocus": {
+        "active": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      "printButtonWorks": true,
+      "contentsInitiallyClosed": true,
+      "contentsOpened": true,
+      "anchorNavigation": {
+        "hash": "#section-12",
+        "location": "#section-12",
+        "targetExists": true
+      }
+    },
+    {
+      "key": "privacy-dark-768",
+      "kind": "privacy",
+      "requestedTheme": "dark",
+      "status": 200,
+      "title": "Политика конфиденциальности — Суфлёр",
+      "heading": "Политика конфиденциальности",
+      "theme": "dark",
+      "width": 768,
+      "scrollWidth": 768,
+      "bodyWidth": 768,
+      "height": 8529,
+      "sections": [
+        {
+          "id": "section-1",
+          "text": "1. Общие положения"
+        },
+        {
+          "id": "section-2",
+          "text": "2. Какие данные мы обрабатываем"
+        },
+        {
+          "id": "section-3",
+          "text": "3. Цели обработки"
+        },
+        {
+          "id": "section-4",
+          "text": "4. Правовые основания обработки"
+        },
+        {
+          "id": "section-5",
+          "text": "5. Передача данных третьим лицам"
+        },
+        {
+          "id": "section-6",
+          "text": "6. Хранение и сроки"
+        },
+        {
+          "id": "section-7",
+          "text": "7. Права Пользователя"
+        },
+        {
+          "id": "section-8",
+          "text": "8. Cookie и аналитика"
+        },
+        {
+          "id": "section-9",
+          "text": "9. Защита данных"
+        },
+        {
+          "id": "section-10",
+          "text": "10. Возраст Пользователей"
+        },
+        {
+          "id": "section-11",
+          "text": "11. Изменения Политики"
+        },
+        {
+          "id": "section-12",
+          "text": "12. Контакты и реквизиты"
+        },
+        {
+          "text": "Другие документы"
+        }
+      ],
+      "anchors": [
+        {
+          "text": "1. Общие положения",
+          "href": "#section-1"
+        },
+        {
+          "text": "2. Какие данные мы обрабатываем",
+          "href": "#section-2"
+        },
+        {
+          "text": "3. Цели обработки",
+          "href": "#section-3"
+        },
+        {
+          "text": "4. Правовые основания обработки",
+          "href": "#section-4"
+        },
+        {
+          "text": "5. Передача данных третьим лицам",
+          "href": "#section-5"
+        },
+        {
+          "text": "6. Хранение и сроки",
+          "href": "#section-6"
+        },
+        {
+          "text": "7. Права Пользователя",
+          "href": "#section-7"
+        },
+        {
+          "text": "8. Cookie и аналитика",
+          "href": "#section-8"
+        },
+        {
+          "text": "9. Защита данных",
+          "href": "#section-9"
+        },
+        {
+          "text": "10. Возраст Пользователей",
+          "href": "#section-10"
+        },
+        {
+          "text": "11. Изменения Политики",
+          "href": "#section-11"
+        },
+        {
+          "text": "12. Контакты и реквизиты",
+          "href": "#section-12"
+        }
+      ],
+      "displayedDates": [
+        "2026-12-02"
+      ],
+      "documentSectionCount": 12,
+      "documentListItemCount": 22,
+      "documentParagraphCount": 47,
+      "paragraphCount": 53,
+      "listItemCount": 38,
+      "font": "onestCyrillic, \"onestCyrillic Fallback\", onestLatin, \"onestLatin Fallback\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "details": [
+        {
+          "summary": "Содержание документа",
+          "open": false,
+          "visible": true
+        }
+      ],
+      "overflow": [],
+      "textLength": 11178,
+      "textSha256": "25386c487548824850f5586d944b87e1f7643b544857ec05e9469b97344478e0",
+      "errors": [],
+      "contentVerification": {
+        "expectedParagraphs": 85,
+        "missingParagraphs": [],
+        "editionMatches": true,
+        "effectiveDateMatches": true,
+        "draftNoticePresent": false
+      },
+      "printButtonFocus": {
+        "active": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      "printButtonWorks": true,
+      "contentsInitiallyClosed": true,
+      "contentsOpened": true,
+      "anchorNavigation": {
+        "hash": "#section-12",
+        "location": "#section-12",
+        "targetExists": true
+      }
+    },
+    {
+      "key": "privacy-dark-1440",
+      "kind": "privacy",
+      "requestedTheme": "dark",
+      "status": 200,
+      "title": "Политика конфиденциальности — Суфлёр",
+      "heading": "Политика конфиденциальности",
+      "theme": "dark",
+      "width": 1440,
+      "scrollWidth": 1440,
+      "bodyWidth": 1440,
+      "height": 8544,
+      "sections": [
+        {
+          "id": "section-1",
+          "text": "1. Общие положения"
+        },
+        {
+          "id": "section-2",
+          "text": "2. Какие данные мы обрабатываем"
+        },
+        {
+          "id": "section-3",
+          "text": "3. Цели обработки"
+        },
+        {
+          "id": "section-4",
+          "text": "4. Правовые основания обработки"
+        },
+        {
+          "id": "section-5",
+          "text": "5. Передача данных третьим лицам"
+        },
+        {
+          "id": "section-6",
+          "text": "6. Хранение и сроки"
+        },
+        {
+          "id": "section-7",
+          "text": "7. Права Пользователя"
+        },
+        {
+          "id": "section-8",
+          "text": "8. Cookie и аналитика"
+        },
+        {
+          "id": "section-9",
+          "text": "9. Защита данных"
+        },
+        {
+          "id": "section-10",
+          "text": "10. Возраст Пользователей"
+        },
+        {
+          "id": "section-11",
+          "text": "11. Изменения Политики"
+        },
+        {
+          "id": "section-12",
+          "text": "12. Контакты и реквизиты"
+        },
+        {
+          "text": "Другие документы"
+        }
+      ],
+      "anchors": [
+        {
+          "text": "1. Общие положения",
+          "href": "#section-1"
+        },
+        {
+          "text": "2. Какие данные мы обрабатываем",
+          "href": "#section-2"
+        },
+        {
+          "text": "3. Цели обработки",
+          "href": "#section-3"
+        },
+        {
+          "text": "4. Правовые основания обработки",
+          "href": "#section-4"
+        },
+        {
+          "text": "5. Передача данных третьим лицам",
+          "href": "#section-5"
+        },
+        {
+          "text": "6. Хранение и сроки",
+          "href": "#section-6"
+        },
+        {
+          "text": "7. Права Пользователя",
+          "href": "#section-7"
+        },
+        {
+          "text": "8. Cookie и аналитика",
+          "href": "#section-8"
+        },
+        {
+          "text": "9. Защита данных",
+          "href": "#section-9"
+        },
+        {
+          "text": "10. Возраст Пользователей",
+          "href": "#section-10"
+        },
+        {
+          "text": "11. Изменения Политики",
+          "href": "#section-11"
+        },
+        {
+          "text": "12. Контакты и реквизиты",
+          "href": "#section-12"
+        },
+        {
+          "text": "К началу документа",
+          "href": "#document-title"
+        }
+      ],
+      "displayedDates": [
+        "2026-12-02"
+      ],
+      "documentSectionCount": 12,
+      "documentListItemCount": 22,
+      "documentParagraphCount": 47,
+      "paragraphCount": 53,
+      "listItemCount": 38,
+      "font": "onestCyrillic, \"onestCyrillic Fallback\", onestLatin, \"onestLatin Fallback\", system-ui, -apple-system, \"Segoe UI\", sans-serif",
+      "details": [
+        {
+          "summary": "Содержание документа",
+          "open": false,
+          "visible": false
+        }
+      ],
+      "overflow": [],
+      "textLength": 11178,
+      "textSha256": "25386c487548824850f5586d944b87e1f7643b544857ec05e9469b97344478e0",
+      "errors": [],
+      "contentVerification": {
+        "expectedParagraphs": 85,
+        "missingParagraphs": [],
+        "editionMatches": true,
+        "effectiveDateMatches": true,
+        "draftNoticePresent": false
+      },
+      "axe": {
+        "passes": 27,
+        "violations": []
+      },
+      "printButtonFocus": {
+        "active": true,
+        "outlineStyle": "solid",
+        "outlineWidth": "3px"
+      },
+      "printButtonWorks": true,
+      "anchorNavigation": {
+        "hash": "#section-12",
+        "location": "#section-12",
+        "targetExists": true
+      }
+    }
+  ],
+  "downloads": [
+    {
+      "kind": "offer",
+      "path": "/legal/2026-12-02.1/sufler-offer.docx",
+      "status": 200,
+      "contentType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "bytes": 14929,
+      "sha256": "f1086b51bd5c143e0e3699b9da27e84b19eb8a0809c08aec03d74eba85d31f3a",
+      "zipMagic": true
+    },
+    {
+      "kind": "privacy",
+      "path": "/legal/2026-12-02.1/sufler-privacy.docx",
+      "status": 200,
+      "contentType": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+      "bytes": 15478,
+      "sha256": "1922fb9646b6f3bcfa64833afc1b4dccb6d171be2cc9798ec836e5e22d50464a",
+      "zipMagic": true
+    }
+  ],
+  "failures": [],
+  "contentVerification": [
+    {
+      "kind": "offer",
+      "expectedParagraphs": 74,
+      "htmlAllParagraphsMatchEveryViewport": true,
+      "activeEditionMatchesEveryViewport": true,
+      "effectiveDateMatchesEveryViewport": true,
+      "draftNoticeAbsentEveryViewport": true,
+      "expectedSectionCount": 14,
+      "expectedListItemCount": 5,
+      "sectionCountMatchesEveryViewport": true,
+      "listItemCountMatchesEveryViewport": true,
+      "downloadSha256MatchesManifest": true,
+      "downloadSizeMatchesManifest": true,
+      "pdfMissingParagraphs": [],
+      "pdfTextExtraction": "pdftotext -layout; whitespace normalized",
+      "pdfDraftNoticeAbsent": true
+    },
+    {
+      "kind": "privacy",
+      "expectedParagraphs": 85,
+      "htmlAllParagraphsMatchEveryViewport": true,
+      "activeEditionMatchesEveryViewport": true,
+      "effectiveDateMatchesEveryViewport": true,
+      "draftNoticeAbsentEveryViewport": true,
+      "expectedSectionCount": 12,
+      "expectedListItemCount": 22,
+      "sectionCountMatchesEveryViewport": true,
+      "listItemCountMatchesEveryViewport": true,
+      "downloadSha256MatchesManifest": true,
+      "downloadSizeMatchesManifest": true,
+      "pdfMissingParagraphs": [],
+      "pdfTextExtraction": "pdftotext -layout; whitespace normalized",
+      "pdfDraftNoticeAbsent": true
+    }
+  ],
+  "scope": "Production verification at https://sufler.site of active legal edition 2026-12-02.1, published and effective 2026-12-02.",
+  "accessibilityScope": "Axe WCAG 2 A/AA, 2.1 AA, 2.2 AA at 390 and 1440 px in both themes; rendering, overflow and keyboard interaction at all four widths."
+}

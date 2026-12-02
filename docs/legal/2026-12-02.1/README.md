@@ -7,6 +7,7 @@
 - [Политика на сайте](https://sufler.site/legal/privacy) · [текст](privacy.md) · [DOCX](https://sufler.site/legal/2026-12-02.1/sufler-privacy.docx)
 - [Список точечных замен](approved-replacements.json)
 - [Исходные 159 абзацев и SHA256](source-paragraphs.json)
+- [Проверка production: скриншоты, PDF и отчёт](preview/README.md)
 
 Сохранены 159 исходных абзацев, 14/12 разделов и 5/22 пункта маркированных списков.
 Семь редакторских пометок уточнены по решению владельца и реализации; ещё две

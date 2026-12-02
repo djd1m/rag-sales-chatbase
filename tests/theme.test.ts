@@ -7,6 +7,8 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { THEME_COLOR, themeCookie, themeFromCookie } from '../apps/web/src/lib/theme';
 import { ThemeToggle } from '../apps/web/src/app/ThemeToggle';
 import { Landing } from '../apps/web/src/app/Landing';
+import type { AnswerAllowanceView } from '@n6/db';
+import { AnswerAllowancePanel } from '../apps/web/src/app/dashboard/AnswerAllowancePanel';
 import { Pricing, plansFor } from '../apps/web/src/app/pricing/Pricing';
 import { AuthForm } from '../apps/web/src/app/login/AuthForm';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {}, refresh: () => {} }) }));
@@ -103,22 +105,25 @@ describe('каркас design-shell — разметка', () => {
     expect(landing).toContain('Суфлёр');
   });
   it('тарифы: три плана канона, видимая строка снятия бейджа у «Без бейджа», FAQ «что считается ответом» (FR-TARIFF-002)', () => {
-    const answers = { free: { day: 50, month: 300 }, paid: { day: 300, month: 3000 } };
+    const answers = { free: { day: 50, month: 300 }, paid: { day: 300 } };
     const html = renderToStaticMarkup(createElement(Pricing, { theme: 'light', answers }));
     const plans = plansFor(answers);
     expect(plans.map(p => p.name)).toEqual(['Попробовать', 'Для своего сайта', 'Для студии']);
     expect(html).not.toContain('Чаще выбирают');
     expect(plans.map(p => p.id)).toEqual(['free', 'nobadge', 'studio']);
     // Цены — из PLAN_PRICE_MINOR (копейки), разряды и знак рубля — через неразрывный пробел.
-    expect(plans.map(p => p.price)).toEqual(['0\u00a0₽', '990\u00a0₽', '4\u00a0900\u00a0₽']);
-    // tariffs-and-interest AC-13 + перенос ревью design-shell: «цена предварительная» у КАЖДОЙ платной цены.
-    expect(html.match(/class="price-note"/g)).toHaveLength(2);
+    expect(plans.map(p => p.price)).toEqual(['0\u00a0₽', '1\u00a0990\u00a0₽', '9\u00a0990\u00a0₽']);
+    // Approved package prices are the current commercial terms.
+    expect(html).not.toContain('Цена предварительная');
     expect(html).toContain('href="/upgrade?plan=nobadge"');
     expect(html).toContain('href="/upgrade?plan=studio"');
     const nobadge = html.slice(html.indexOf('id="plan-nobadge"'), html.indexOf('id="plan-studio"'));
     expect(nobadge).toContain('class="badge-row"');
     expect(nobadge).toContain('Работает на Суфлёре');
     expect(html.match(/class="badge-row"/g)).toHaveLength(1);
+    expect(plans.map(p => p.questions)).toEqual([300, 3000, 15000]);
+    expect(html).toContain('старый остаток сгорает');
+    expect(html).not.toContain('Ответов в месяц на бота');
     expect(html).toContain('Что считается ответом?');
     expect(html).toContain('class="table-wrap"');
   });
@@ -133,4 +138,26 @@ it('переключатель: класс ≥ 44 px, одно доступно�
   }
   expect(dark).toContain('aria-pressed="false"'); expect(light).toContain('aria-pressed="true"');
   expect(globals).toMatch(/\.theme-toggle \{[^}]*min-width:2\.75rem;[^}]*min-height:2\.75rem;/);
+});
+
+
+it('allowance UI preserves shared paid balance, exhaustion, unavailable reads and monthly policy', () => {
+  const render = (allowance: AnswerAllowanceView | null) => renderToStaticMarkup(createElement(AnswerAllowancePanel, { allowance }));
+  const paid: AnswerAllowanceView = { kind: 'paid_credits', scope: 'account', plan: 'studio', planSource: 'payment', monthly: null,
+    paid: { granted: 18000, used: 4000, remaining: 14000, expiresAt: '2027-01-31T21:00:00Z' } };
+  const balance = render(paid);
+  expect(balance).toContain('14 000'); expect(balance).toContain('18 000'); expect(balance).toContain('4 000');
+  expect(balance).toContain('Общий баланс аккаунта'); expect(balance).toContain('2027-01-31T21:00:00Z');
+  expect(balance).toContain('/upgrade?plan=studio'); expect(balance).not.toContain('Месячный лимит');
+  const exhausted = render({ ...paid, paid: { ...paid.paid!, used: 18000, remaining: 0 } });
+  expect(exhausted).toContain('Вопросы пакета закончились'); expect(exhausted).toContain('не обновляется завтра или в начале месяца');
+  const unavailable = render(null);
+  expect(unavailable).toContain('временно недоступен'); expect(unavailable).not.toContain('Осталось');
+  expect(unavailable).not.toContain('закончились');
+  const accountMonthly = render({ kind: 'free_month', scope: 'bot', plan: 'free', planSource: 'none', monthly: null, paid: null });
+  expect(accountMonthly).toContain('Остаток доступен на странице бота'); expect(accountMonthly).not.toContain('Осталось');
+  const legacy = render({ kind: 'legacy_month', scope: 'bot', plan: 'nobadge', planSource: 'operator', paid: null,
+    monthly: { limit: 3000, used: 3000, remaining: 0, resetsAt: '2027-01-31T21:00:00Z', entitlementEndsAt: null } });
+  expect(legacy).toContain('План назначен вручную'); expect(legacy).toContain('Месячный лимит ответов исчерпан');
+  expect(legacy).toContain('/support'); expect(legacy).toContain('2027-01-31T21:00:00Z');
 });

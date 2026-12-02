@@ -2,8 +2,8 @@
 // Вход обязателен: план принадлежит аккаунту (донор N4 subscription.ts: намерение без владельца никому не принадлежит).
 // Оплата не настроена (N6_PAYMENTS_MODE=off) — экран интереса без единого платёжного поля.
 import { notFound, redirect } from 'next/navigation';
-import { PLAN_PRICE_MINOR, formatRubles, isPaidPlan } from '@n6/rag';
-import { readAccountBilling } from '@n6/db';
+import { ANSWER_TERMS_VERSION, PAID_ANSWER_QUESTIONS, PLAN_PRICE_MINOR, formatRubles, isPaidPlan } from '@n6/rag';
+import { readAccountBilling, readAnswerAllowance } from '@n6/db';
 import { SiteHeader } from '../SiteHeader';
 import { requestTheme } from '../theme-server';
 import { currentAccountId } from '../../server/cabinet-session';
@@ -17,10 +17,12 @@ export default async function UpgradePage({ searchParams }: { searchParams: Prom
   if (!isPaidPlan(plan)) notFound();
   const accountId = await currentAccountId();
   if (!accountId) redirect(`/login?next=${encodeURIComponent(`/upgrade?plan=${plan}`)}`);
-  const { pool, payments } = getRuntime();
+  const { pool, payments, config } = getRuntime();
   const billing = await readAccountBilling(pool, accountId);
   if (!billing) redirect(`/login?next=${encodeURIComponent(`/upgrade?plan=${plan}`)}`);
+  const allowance = await readAnswerAllowance(pool, config.ceilings, { accountId }).catch(() => null);
   return <><SiteHeader theme={await requestTheme()} />
     <main className="center container"><UpgradeScreen plan={plan} title={PLAN_TITLE[plan]} price={formatRubles(PLAN_PRICE_MINOR[plan])}
+      purchaseTermsVersion={ANSWER_TERMS_VERSION} questions={PAID_ANSWER_QUESTIONS[plan]} legacyEntitlementActive={allowance?.kind === 'legacy_month'}
       offerVersion={readTrustDocument('offer').version} verified={billing.email_verified} paymentsOn={payments !== null} fiscalUnavailable={!!payments && !payments.fiscal} current={billing} /></main></>;
 }

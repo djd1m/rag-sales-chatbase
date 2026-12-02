@@ -6,6 +6,7 @@ import { applyVerifiedPayment, createPaymentIntent, openVerifiedPaymentIntent, r
 import { PurchaseMailDeliveryStore } from '../packages/db/src/purchase-mail-delivery';
 import { runPurchaseMailTick } from '../apps/worker/src/purchase-mail-watchdog';
 import { ensureTestDatabase } from '../scripts/test-db.mjs';
+import { ANSWER_TERMS_VERSION } from '../packages/rag/src/constants';
 
 const url = process.env.DATABASE_URL;
 describe.skipIf(!url)('customer trust transactional billing', () => {
@@ -28,12 +29,12 @@ describe.skipIf(!url)('customer trust transactional billing', () => {
     return { accountId, email, sessionHash };
   }
   const input = (account: Awaited<ReturnType<typeof owner>>) => ({
-    ...account, plan: 'nobadge' as const, idempotencyKey: randomUUID(), offerVersion: 'V1', offer: { version: 'V1', digest: 'a'.repeat(64) },
+    ...account, plan: 'nobadge' as const, idempotencyKey: randomUUID(), purchaseTermsVersion: ANSWER_TERMS_VERSION, offerVersion: 'V1', offer: { version: 'V1', digest: 'a'.repeat(64) },
     shop: 'test:123', fiscal: { vat_code: 1, payment_subject: 'service', payment_mode: 'full_payment' as const }, publicOrigin: 'https://sufler.invalid',
     description: 'Суфлёр, Без бейджа',
   });
   const verify = (id: string) => pool.query('UPDATE account SET email_verified_at=now() WHERE id=$1', [id]);
-  const grant = (orderId: string, id = randomUUID(), amountMinor = 99000) => applyVerifiedPayment(pool, {
+  const grant = (orderId: string, id = randomUUID(), amountMinor = 199000) => applyVerifiedPayment(pool, {
     provider: 'yookassa', eventKey: 'payment_succeeded:' + id, payloadSha256: 'e'.repeat(64),
     payment: { orderId, id, shop: 'test:123', amountMinor, feeMinor: 100, paidAt: new Date().toISOString() }
   });
@@ -63,10 +64,13 @@ describe.skipIf(!url)('customer trust transactional billing', () => {
     expect((await openVerifiedPaymentIntent(pool, attempt)).kind).toBe('payment_reconciliation_required');
     const id = randomUUID();
     await setIntentProviderPayment(pool, legacy.intent.id, id);
-    expect((await grant(legacy.intent.id, id)).applied).toBe(true);
+    expect((await grant(legacy.intent.id, id, 99000)).applied).toBe(true);
     expect((await pool.query('SELECT intent_id FROM purchase_mail_delivery WHERE intent_id=$1', [legacy.intent.id])).rows).toEqual([]);
     await verify(a.accountId);
-    const next = { ...attempt, idempotencyKey: randomUUID() };
+    // The following retry-window case starts a separate new-contract account; the
+    // historical purchase above retains its exclusive legacy monthly rights.
+    const newOwner = await owner(); await verify(newOwner.accountId);
+    const next = input(newOwner);
     const created = await openVerifiedPaymentIntent(pool, next);
     if (created.kind !== 'created') throw Error(created.kind);
     await pool.query("UPDATE payment_intent SET first_post_at=now()-interval '24 hours' WHERE id=$1", [created.intent.id]);
@@ -194,7 +198,7 @@ describe.skipIf(!url)('customer trust transactional billing', () => {
       await setIntentProviderPayment(pool, opened.intent.id, bound);
       await recordVerifiedRefund(pool, { provider: 'yookassa', eventKey: 'refund:' + randomUUID(), payloadSha256: 'e'.repeat(64),
         payment: { id: remote, orderId: opened.intent.id, shop: mismatch === 'shop' ? 'test:456' : 'test:123',
-          amountMinor: mismatch === 'amount' ? 490000 : 99000, feeMinor: 100, paidAt: new Date().toISOString() } });
+          amountMinor: mismatch === 'amount' ? 999000 : 199000, feeMinor: 100, paidAt: new Date().toISOString() } });
       expect((await pool.query('SELECT status,provider_payment_id FROM payment_intent WHERE id=$1', [opened.intent.id])).rows)
         .toEqual([{status:'created',provider_payment_id:bound}]);
       expect((await pool.query('SELECT intent_id,account_id,needs_review FROM payment WHERE provider_payment_id=$1',[remote])).rows)

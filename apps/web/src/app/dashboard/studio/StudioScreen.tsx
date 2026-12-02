@@ -4,16 +4,18 @@
 // числа за 7 дней, без текстов вопросов посетителей клиента (A-N6-045). Когорта по коду студии за 30 дней; пусто —
 // «данных ещё нет», а не 0 % (CFG-I7).
 import { useState } from 'react';
-import type { StudioBotView, StudioCabinet } from '@n6/db';
+import { AnswerAllowancePanel } from '../AnswerAllowancePanel';
+import type { StudioBotView, StudioCabinet, AnswerAllowanceView } from '@n6/db';
 import { dataOf, errorOf, send } from '../../../lib/api-client';
 
 const date = (iso: string) => new Date(iso).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', timeZone: 'Europe/Moscow' });
 
-export function StudioScreen({ cabinet, origin }: { cabinet: StudioCabinet; origin: string }) {
+export function StudioScreen({ cabinet, origin, allowance }: { cabinet: StudioCabinet; origin: string; allowance: AnswerAllowanceView | null }) {
   const own = cabinet.bots.filter((b) => !b.transferred);
   const transferred = cabinet.bots.filter((b) => b.transferred);
   return <>
     <div className="cabinet-head"><h1>Кабинет студии</h1></div>
+    <AnswerAllowancePanel allowance={allowance} />
     {cabinet.plan !== 'studio' && <p role="status" className="notice cabinet-notice">
       Передавать ботов клиентам можно на плане «Студия». <a href="/pricing">Тарифы</a></p>}
     {cabinet.code && <section className="card stack" aria-labelledby="studio-code-title">

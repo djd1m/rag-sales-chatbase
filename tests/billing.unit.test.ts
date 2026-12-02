@@ -79,10 +79,10 @@ describe('режим оплаты (honest-configuration, AC-12)', () => {
 });
 
 describe('цены и адрес источника', () => {
-  it('цены — копейки канона (990 / 4 900 ₽), строка собирается из числа (AC-13)', () => {
-    expect(PLAN_PRICE_MINOR).toEqual({ nobadge: 99_000, studio: 490_000 });
-    expect(formatRubles(99_000)).toBe('990 ₽');
-    expect(formatRubles(490_000)).toBe('4 900 ₽');
+  it('цены — копейки новых пакетов (1 990 / 9 990 ₽), строка собирается из числа (AC-13)', () => {
+    expect(PLAN_PRICE_MINOR).toEqual({ nobadge: 199_000, studio: 999_000 });
+    expect(formatRubles(199_000)).toBe('1 990 ₽');
+    expect(formatRubles(999_000)).toBe('9 990 ₽');
     expect(formatRubles(0)).toBe('0 ₽');
     for (const bad of [-100, 99_050, 1.5, Number.NaN]) expect(() => formatRubles(bad), String(bad)).toThrow();
   });

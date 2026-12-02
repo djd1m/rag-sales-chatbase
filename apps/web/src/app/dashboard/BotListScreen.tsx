@@ -1,6 +1,7 @@
 'use client';
 // Контейнер «Мои боты»: форма CreateBot → POST /api/bots (предел плана — отказ с названием предела, SC-US-012-3).
 // Разметка — CabinetViews (её же проверяет прибор адаптивности).
+import type { AnswerAllowanceView } from '@n6/db';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { errorOf, dataOf, send } from '../../lib/api-client';
@@ -25,6 +26,6 @@ export function CreateBotForm({ pdf = false }: { pdf?: boolean } = {}) {
     submitLabel="Создать бота" contactRequired={false} onChange={(f, v) => setValues((s) => ({ ...s, [f]: v }))} onSubmit={() => { void submit(); }} />;
 }
 
-export function BotListScreen({ list, pdf = false }: { list: BotListView; pdf?: boolean }) {
-  return <BotListSection list={list} pdf={pdf} create={<CreateBotForm pdf={pdf} />} />;
+export function BotListScreen({ list, allowance, pdf = false }: { list: BotListView; allowance: AnswerAllowanceView | null; pdf?: boolean }) {
+  return <BotListSection list={list} allowance={allowance} pdf={pdf} create={<CreateBotForm pdf={pdf} />} />;
 }

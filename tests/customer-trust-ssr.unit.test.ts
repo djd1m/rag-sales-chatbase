@@ -64,7 +64,7 @@ it('server-rendered cabinet keeps PDF and missing bundle states distinct without
   const pdf = html(h<{ pdf?: boolean }>(CabinetEmpty, { pdf: true }));
   expect(site).toContain('Создать бота вручную'); expect(pdf).toContain('Создайте бота для PDF');
   expect(pdf).not.toContain('Адрес вашего сайта');
-  const list = html(h(BotListScreen, { list: { plan: 'free', limit: 1, bots: [] }, pdf: true }));
+  const list = html(h(BotListScreen, { list: { plan: 'free', limit: 1, bots: [] }, allowance: null, pdf: true }));
   expect(list).toContain('Создать бота');
   const install = html(h(InstallScreen, { botId: id, companyName: '<script>unsafe</script>', origins: [],
     snippet: { kind: 'bundle_missing', directives: [] }, gate: { verified: false, ready: false, resetAt: null, stubVisitors: 0 } }));
@@ -85,12 +85,12 @@ it('server-rendered source progress and citations distinguish failure from a rea
   }
   const bot: ComponentProps<typeof BotScreen> = { botId: id, companyName: 'Ромашка', contact: '', greeting: '', sources: [],
     answersVerified: false, verification: { verifiedAt: null, events: [] }, gate: { resetAt: null, stubVisitors: 0 },
-    monthAnswers: { used: 0, limit: 300 }, summary: null, publicPage: { enabled: false, indexable: false, slug: null, url: null } };
+    allowance: null, summary: null, publicPage: { enabled: false, indexable: false, slug: null, url: null } };
   expect(html(h(BotScreen, bot))).toContain('Ромашка'); expect(outbound).not.toHaveBeenCalled();
 });
 
 it('server-rendered payment and erasure views preserve the actual state boundary', () => {
-  const upgrade = html(h(UpgradeScreen, { plan: 'nobadge', title: 'Без бейджа', price: '990', offerVersion: '2026-11-25',
+  const upgrade = html(h(UpgradeScreen, { plan: 'nobadge', title: 'Без бейджа', price: '1 990', offerVersion: '2026-11-25', purchaseTermsVersion: 'purchase-credits-v1', questions: 3000,
     paymentsOn: false, verified: false, current: { plan: 'free', plan_source: 'none', plan_paid_until: null } }));
   expect(upgrade).not.toContain('yookassa.ru');
   expect(html(h(ReturnScreen, { intentId: id }))).toContain('Ждём подтверждения');

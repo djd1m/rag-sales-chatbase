@@ -8,6 +8,7 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { acceptStudioInvite, applyVerifiedPayment, createPaymentIntent, createPool, createStudioInvite, eraseAccount, eraseBotQuestionLog,
   listErasableAccounts, listOwedPayouts, observeErasureOverdue, readErasurePreview, recordPartnerPayout, reindexSource, requestErasure, savePayoutDetails, type Pool } from '../packages/db/src/index';
 import { openVerifiedPaymentIntent } from '../packages/db/src/payments';
+import { ANSWER_TERMS_VERSION } from '../packages/rag/src/constants';
 import { runPurchaseMailTick } from '../apps/worker/src/purchase-mail-watchdog';
 import { PurchaseMailDeliveryStore } from '../packages/db/src/purchase-mail-delivery';
 import { migrate } from '../packages/db/src/migrate';
@@ -37,7 +38,7 @@ const REGISTRY: Record<string, 'erase' | 'keep' | 'unrelated'> = {
   account: 'keep', session: 'erase', bot: 'erase', allowed_origin: 'erase', source: 'erase', page: 'erase', chunk: 'erase', index_job: 'erase',
   job_attempt: 'erase', preview: 'erase', visitor_session: 'erase', question_log: 'erase', widget_install: 'erase', quota_counter: 'erase',
   growth_event: 'keep', attribution: 'erase', studio_invite: 'erase', pro_interest: 'erase', payment_intent: 'erase', payment_event: 'unrelated',
-  payment: 'keep', operator_action: 'keep', partner_code: 'keep', partner_code_use: 'erase', commission_entry: 'keep', partner_payout_details: 'erase',
+  payment: 'keep', paid_answer_grant: 'erase', operator_action: 'keep', partner_code: 'keep', partner_code_use: 'erase', commission_entry: 'keep', partner_payout_details: 'erase',
   partner_audit: 'keep', index_start: 'erase', erasure_audit: 'keep', upload_orphan: 'erase', bot_verification_event: 'erase', _schema_migration: 'unrelated',
 };
 
@@ -174,13 +175,13 @@ describe.skipIf(!databaseUrl)('удаление аккаунта на насто
       await pool.query("INSERT INTO legal_acceptance(account_id,kind,version,digest) VALUES($1,'terms','v1',$2)", [a.id, hex64(a.id)]);
       await pool.query("INSERT INTO customer_email_proof(account_id,purpose,email,digest,expires_at) VALUES($1,'reset',$2,$3,now()+interval '1h')", [a.id, a.mail, hex64(a.mail)]);
       const opened = await openVerifiedPaymentIntent(pool, {
-        accountId: a.id, sessionHash: session!.token_hash, plan: 'nobadge', idempotencyKey: randomUUID(),
+        accountId: a.id, sessionHash: session!.token_hash, plan: 'nobadge', idempotencyKey: randomUUID(), purchaseTermsVersion: ANSWER_TERMS_VERSION,
         offerVersion: 'v1', offer: { version: 'v1', digest: hex64('offer') }, shop: 'fake:local', publicOrigin: PUBLIC, description: 'Без бейджа',
         fiscal: { vat_code: 1, payment_mode: 'full_payment', payment_subject: 'service' }
       });
       if (opened.kind !== 'created') throw Error(opened.kind);
       const id = randomUUID(), intent = opened.intent.id;
-      const payment = { id, orderId: intent, shop: 'fake:local', amountMinor: 99000, feeMinor: 0, paidAt: new Date().toISOString() };
+      const payment = { id, orderId: intent, shop: 'fake:local', amountMinor: 199000, feeMinor: 0, paidAt: new Date().toISOString() };
       const event = { provider: 'fake' as const, eventKey: 'payment_succeeded:' + id, payloadSha256: hex64(id), payment };
       expect((await applyVerifiedPayment(pool, event)).applied).toBe(true);
       let started!: () => void, release!: () => void;
@@ -220,10 +221,10 @@ describe.skipIf(!databaseUrl)('удаление аккаунта на насто
       await age(a.id);
       expect(await eraseAccount(pool, a.id)).toEqual({ kind: 'erased' });
       expect((await applyVerifiedPayment(pool, event)).applied).toBe(false);
-      for (const table of ['legal_acceptance', 'purchase_mail_delivery', 'payment_intent', 'customer_email_proof', 'session'])
+      for (const table of ['legal_acceptance', 'purchase_mail_delivery', 'payment_intent', 'paid_answer_grant', 'customer_email_proof', 'session'])
         expect(await one('SELECT count(*) FROM ' + table + ' WHERE account_id=$1', [a.id])).toBe(0);
       expect(await q('SELECT intent_id,amount_minor,plan FROM payment WHERE provider_payment_id=$1', [id]))
-        .toEqual([{ intent_id: null, amount_minor: 99000, plan: 'nobadge' }]);
+        .toEqual([{ intent_id: null, amount_minor: 199000, plan: 'nobadge' }]);
       expect(await q('SELECT email_verified_at,status FROM account WHERE id=$1', [a.id])).toEqual([{ email_verified_at: null, status: 'deleted' }]);
     }
   });

@@ -19,9 +19,10 @@ import { InstallScreen } from '../../apps/web/src/app/dashboard/bots/[botId]/ins
 import { UNSET_WARNING } from '../../apps/web/src/app/dashboard/bots/[botId]/VerifyBlock';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }) }));
 
+const engines = process.env.SUFLER_UI_ENGINES === 'chromium' ? { chromium } : { chromium, webkit };
 type Theme = 'dark' | 'light';
 const CSS = readFileSync('apps/web/src/app/globals.css', 'utf8');
-const ARTIFACTS = 'tests/artifacts/verify-audit/browser';
+const ARTIFACTS = `${process.env.SUFLER_UI_ARTIFACT_DIR ?? 'tests/artifacts'}/verify-audit/browser`;
 const BOT = '829606b3-5c0e-4f55-9f39-1d3f6a2b8c41';
 const EVENTS = [{ kind: 'unset_owner' as const, at: '2026-09-28T10:46:00.000Z' }, { kind: 'set' as const, at: '2026-09-28T10:39:00.000Z' }];
 const props = (verified: boolean): BotScreenProps & BotScreenState => ({
@@ -29,7 +30,7 @@ const props = (verified: boolean): BotScreenProps & BotScreenState => ({
   sources: [{ source_id: 's1', kind: 'site', title: 'https://aicoding.space/', pages_truncated: 0,
     job: { index_job_id: BOT, state: 'done', queued: false, pages_done: 50, pages_total: 50, chunks_done: 1482 } } as never],
   answersVerified: verified, verification: { verifiedAt: verified ? '2026-09-28T10:39:00.000Z' : null, events: verified ? EVENTS.slice(1) : EVENTS },
-  gate: { resetAt: null, stubVisitors: 0 }, monthAnswers: { used: 0, limit: 300 },
+  gate: { resetAt: null, stubVisitors: 0 }, allowance: { kind: 'paid_credits', scope: 'account', plan: 'nobadge', planSource: 'payment', monthly: null, paid: { granted: 3000, used: 4, remaining: 2996, expiresAt: '2027-01-01T12:00:00Z' } },
   summary: { answered: 3, unknown: 1, refused_limit: 0, not_verified_visitors: 0, last_unknown: [] },
   publicPage: { slug: null, enabled: false, indexable: false, url: null },
 });
@@ -40,9 +41,10 @@ const doc = (body: string, theme: Theme, script: string) => `<!doctype html><htm
 const ENTRY = `import { hydrateRoot } from 'react-dom/client'; import { createElement, useState } from 'react';
 import { BotScreen } from './apps/web/src/app/dashboard/bots/[botId]/BotScreen';
 import { InstallScreen } from './apps/web/src/app/dashboard/bots/[botId]/install/InstallScreen';
+function Bot(p) { const [allowance, setAllowance] = useState(p.allowance); window.__setAllowance = setAllowance; return createElement(BotScreen, { ...p, allowance }); }
 function Install(p) { const [gate, setGate] = useState(p.gate); window.__setGate = setGate; return createElement(InstallScreen, { ...p, gate }); }
 const root = document.getElementById('root');
-hydrateRoot(root, window.__INSTALL ? createElement(Install, window.__PROPS) : createElement(BotScreen, window.__PROPS));`;
+hydrateRoot(root, window.__INSTALL ? createElement(Install, window.__PROPS) : createElement(Bot, window.__PROPS));`;
 const INSTALL = { botId: BOT, companyName: 'AI Coding Space', origins: ['https://aicoding.space'], plan: 'free',
   snippet: { kind: 'ready' as const, directives: ['script-src https://sufler.example'], tag: '<script src="https://sufler.example/w/widget.0a1b2c3d.js" data-bot="AbCdEfGhIjKlMnOpQrStUv" async></script>' },
   gate: { verified: false, ready: true, resetAt: null, stubVisitors: 3 } };
@@ -51,10 +53,11 @@ let bundle = '';
 // Тела запросов отметки и управление ответом: задержка (мс) — чтобы проверить нажатие во время запроса.
 let bodies: unknown[] = [];
 let delayMs = 0;
+let askResult: { status: number; body: unknown } = { status: 200, body: { data: { status: 'unknown', text: 'Не знаю' } } };
 let server: Server;
 let base: string;
 beforeAll(async () => {
-  try { await preflight(['chromium', 'webkit']); }
+  try { await preflight(Object.keys(engines)); }
   catch (error) { throw new Error(`НЕ ВЫПОЛНЕНО: ${String(error)}`); }
   bundle = buildSync({ stdin: { contents: ENTRY, resolveDir: path.resolve('.'), loader: 'tsx' }, bundle: true, format: 'iife', write: false, jsx: 'automatic',
     define: { 'process.env.NODE_ENV': '"production"' }, logLevel: 'silent',
@@ -74,6 +77,9 @@ beforeAll(async () => {
         res.setHeader('content-type', 'text/html; charset=utf-8');
         return res.end(doc(`<main class="center container"><div id="root">${renderToString(createElement(InstallScreen, INSTALL))}</div></main>`, 'dark',
           `<script>window.__INSTALL=true;window.__PROPS=${JSON.stringify(INSTALL).replace(/</g, '\\u003c')}</script><script src="/bundle.js"></script>`));
+      }
+      if (req.method === 'POST' && url.pathname === `/api/bots/${BOT}/ask`) {
+        res.writeHead(askResult.status, { 'content-type': 'application/json' }); return res.end(JSON.stringify(askResult.body));
       }
       if (req.method === 'POST' && url.pathname === `/api/bots/${BOT}/verify`) {
         const chunks: Buffer[] = []; for await (const c of req) chunks.push(c as Buffer);
@@ -96,7 +102,7 @@ afterAll(async () => { if (server) await new Promise<void>((resolve, reject) => 
 const errors = (found: { severity: string; rule: string; axeRule?: string; selector: string; message: string }[]) =>
   found.filter(f => f.severity === 'error').map(f => `${f.rule}${f.axeRule ? '/' + f.axeRule : ''} ${f.selector}: ${f.message}`);
 
-for (const [engineName, engine] of Object.entries({ chromium, webkit })) describe(engineName, () => {
+for (const [engineName, engine] of Object.entries(engines)) describe(engineName, () => {
   let browser: Browser;
   beforeAll(async () => { browser = await engine.launch(); });
   afterAll(async () => { await browser?.close(); });
@@ -120,6 +126,24 @@ for (const [engineName, engine] of Object.entries({ chromium, webkit })) describ
   const block = (page: Page) => page.locator('section[aria-labelledby="verify-title"]');
   const status = (page: Page) => block(page).locator('[role="status"]');
 
+  for (const outcome of ['answered', 'unknown', 'refused'] as const) it(`owner ${outcome} refreshes the authoritative allowance without optimistic debit`, () => live('verified', async page => {
+    askResult = outcome === 'refused'
+      ? { status: 429, body: { error: { code: 'limit', message: 'Вопросы пакета закончились' } } }
+      : { status: 200, body: { data: { status: outcome, text: outcome === 'unknown' ? 'Ответа нет в материалах' : 'Ответ по материалам',
+        ...(outcome === 'answered' ? { source: { title: 'Прайс', url: null, excerpt: 'Стоимость услуги' } } : {}) } } };
+    const panel = page.getByRole('region', { name: 'Пакет вопросов' });
+    const before = await panel.textContent();
+    await page.getByRole('textbox', { name: 'Вопрос боту' }).fill('Сколько стоит услуга?');
+    await page.getByRole('button', { name: 'Спросить', exact: true }).click();
+    await expect.poll(() => page.evaluate(() => (window as Window & { __refreshes?: number }).__refreshes ?? 0)).toBe(1);
+    expect(await panel.textContent()).toBe(before);
+    await page.evaluate(() => {
+      const current = window as unknown as { __setAllowance: (value: unknown) => void; __PROPS: { allowance: { paid: { used: number; remaining: number } } } };
+      const allowance = current.__PROPS.allowance;
+      current.__setAllowance({ ...allowance, paid: { ...allowance.paid, used: 5, remaining: 2995 } });
+    });
+    await expect.poll(() => panel.textContent()).toContain('2 995');
+  }));
   it('AC-3: двойное нажатие «Я проверил ответы бота» — отметка стоит, ни одного запроса снятия; подтверждение не раскрыто без второго явного шага', () => live('unverified', async (page) => {
     await block(page).getByRole('button', { name: 'Я проверил ответы бота' }).dblclick();
     await expect.poll(() => status(page).textContent()).toContain('Отмечено: посетители видят ответы бота');

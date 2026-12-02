@@ -106,6 +106,7 @@ it('provider failure responses preserve the existing intent and never manufactur
   const { readTrustDocument } = await import('../apps/web/src/lib/trust-legal-catalog');
   const fiscal = { vat_code: 1, payment_mode: 'full_payment' as const, payment_subject: 'service' };
   const intent = { id: account, plan: 'nobadge' as const, price_minor: 99000, status: 'created' as const,
+    answer_terms_version: 'legacy-calendar-v1' as const, answer_questions: null, paid_days: 30 as const,
     provider_payment_id: null, first_post_at: new Date(), checkout_snapshot: { serializedBody: '{}',
       email: 'buyer@example.invalid', shop: '900001', fiscal, description: 'План', publicOrigin: origin } };
   for (const [error, status, code] of [
@@ -139,6 +140,7 @@ it('status reconciliation distinguishes a rejected provider object from temporar
     const deps = getBillingDependencies(); deps.log = () => {};
     deps.authenticate = async () => ({ account_id: account });
     deps.readIntent = async () => ({ id: account, plan: 'nobadge', price_minor: 99000, status: 'created', provider_payment_id: account,
+      answer_terms_version: 'legacy-calendar-v1', answer_questions: null, paid_days: 30,
       shop: '900001', account_plan: 'free', plan_paid_until: null });
     deps.provider = { name: 'fake', shop: '900001', createPayment: async () => { throw error; }, getPayment: async () => { throw error; }, verifyNotification: async () => { throw error; } };
     const response = await createCheckoutStatusHandler(deps)(new Request(origin + '/api/checkout/' + account, { headers: { cookie: '__Host-n6_session=' + cookie } }), account);

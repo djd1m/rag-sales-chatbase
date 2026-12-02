@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import Redis from 'ioredis';
-import { loadWebConfig } from '@n6/rag';
+import { ANSWER_TERMS_VERSION, loadWebConfig } from '@n6/rag';
 import { environment } from './fixtures/environment';
 import * as runtime from '../apps/web/src/server/runtime';
 import { authRoute } from '../apps/web/src/server/route';
@@ -25,7 +25,7 @@ const origin = 'https://sufler.test';
 const secret = randomBytes(32).toString('hex');
 const url = process.env.DATABASE_URL;
 
-it.skipIf(!url)('upgrading populated 015 to 017 preserves sessions and billing history', async () => {
+it.skipIf(!url)('upgrading populated 015 through 017 to current schema preserves sessions and billing history', async () => {
   if (!url) throw new Error('Требуется отдельная тестовая БД');
   await ensureTestDatabase(url);
   const schema = 'trust_upgrade_' + randomBytes(8).toString('hex');
@@ -76,6 +76,9 @@ it.skipIf(!url)('upgrading populated 015 to 017 preserves sessions and billing h
       intent: { ...before.intent, offer_version: null, offer_digest: null, offer_accepted_at: null,
         checkout_snapshot: null, first_post_at: null, applied_paid_until: null },
     }]);
+    // Keep the 015→017 assertions above, then install later additive migrations
+    // before exercising the current runtime's entitlement-aware SQL.
+    await migrate(pool);
     expect(await auth.authenticate(session)).toEqual({ account_id: accountId });
     const proofs = new CustomerEmailProofStore(pool);
     expect(await proofs.viewer(sessionHash)).toEqual({ account_id: accountId, email, verified: false });
@@ -86,7 +89,7 @@ it.skipIf(!url)('upgrading populated 015 to 017 preserves sessions and billing h
 
     const offer = readTrustDocument('offer'), shop = 'test:123';
     const input = {
-      accountId, sessionHash, plan: 'nobadge' as const, idempotencyKey: randomUUID(), offerVersion: offer.version, offer, shop,
+      accountId, sessionHash, plan: 'nobadge' as const, idempotencyKey: randomUUID(), purchaseTermsVersion: ANSWER_TERMS_VERSION, offerVersion: offer.version, offer, shop,
       fiscal: { vat_code: 1, payment_subject: 'service', payment_mode: 'full_payment' as const },
       publicOrigin: origin, description: 'Суфлёр, Без бейджа',
     };
@@ -95,6 +98,8 @@ it.skipIf(!url)('upgrading populated 015 to 017 preserves sessions and billing h
     expect(await proofs.prepare('verify', email, digest, sessionHash)).toBe(true);
     expect(await proofs.activate('verify', digest)).toBe(true);
     expect(await proofs.confirm(digest, sessionHash)).toBe(true);
+    expect(await openVerifiedPaymentIntent(pool, input)).toEqual({ kind: 'legacy_entitlement_active' });
+    await pool.query("UPDATE account SET plan_paid_until=now()-interval '1 second' WHERE id=$1",[accountId]);
     const opened = await openVerifiedPaymentIntent(pool, input);
     if (opened.kind !== 'created') throw new Error('Checkout after migration: ' + opened.kind);
     expect(opened.intent.checkout_snapshot).toMatchObject({ email, shop, fiscal: input.fiscal });

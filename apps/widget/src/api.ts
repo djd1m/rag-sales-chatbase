@@ -114,7 +114,7 @@ export function parseAsk(status: number, value: unknown): AskResult {
   }
   if (status === 429) {
     const message = str((value as { error?: { message?: unknown } }).error?.message, 500);
-    return { kind: 'limit', text: message ?? 'Лимит вопросов на сегодня исчерпан.' };
+    return { kind: 'limit', text: message ?? 'Лимит вопросов исчерпан.' };
   }
   if (status !== 200) return { kind: 'error' };
   const data = (value as { data?: Record<string, unknown> }).data;

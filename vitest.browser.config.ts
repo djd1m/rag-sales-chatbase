@@ -4,7 +4,8 @@
 import { defineConfig } from 'vitest/config';
 import path from 'node:path';
 // playwright — из отдельного пакета прибора scripts/responsive (ADR-007: не в корне монорепо).
-export default defineConfig({ esbuild: { jsx: 'automatic' },
+// Browser fixtures use explicit environment variables; never load the application's private .env.
+export default defineConfig({ envDir: false, esbuild: { jsx: 'automatic' },
   resolve: { alias: [
     { find: /^playwright$/, replacement: path.resolve(process.env.SUFLER_BROWSER_TOOL_ROOT ?? 'scripts/responsive/node_modules', 'playwright/index.mjs') },
     { find: /^@axe-core\/playwright$/, replacement: path.resolve(process.env.SUFLER_BROWSER_TOOL_ROOT ?? 'scripts/responsive/node_modules', '@axe-core/playwright/dist/index.mjs') },

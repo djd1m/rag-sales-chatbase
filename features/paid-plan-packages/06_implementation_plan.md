@@ -160,3 +160,13 @@ EXPECTED_CODE_TARGETS:
 - tests/partners.integration.test.ts
 - tests/customer-trust-billing.integration.test.ts
 - tests/customer-trust-auth.integration.test.ts
+- README.md
+- docs/canon.md
+- tests/account-erasure.integration.test.ts
+- tests/bot-isolation.test.ts
+- tests/browser/next-navigation-shim.ts
+- tests/billing-provider.integration.test.ts
+- tests/fixtures/billing-harness.ts
+- vitest.browser.config.ts
+- tests/billing.unit.test.ts
+- tests/customer-trust-boundaries.unit.test.ts

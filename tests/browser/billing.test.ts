@@ -26,14 +26,15 @@ const CSS = readFileSync('apps/web/src/app/globals.css', 'utf8');
 const ARTIFACTS = `${process.env.SUFLER_UI_ARTIFACT_DIR ?? 'tests/artifacts'}/tariffs-and-interest/browser`;
 const INTENT = '3f2b1c7a-5c0e-4f55-9f39-1d3f6a2b8c41';
 const FREE = { plan: 'free', plan_source: 'none', plan_paid_until: null };
-const upgrade = (over: Partial<UpgradeProps>): UpgradeProps => ({ plan: 'nobadge', title: 'Без бейджа', price: '990 ₽', paymentsOn: true, verified: true, offerVersion: 'V1', current: FREE, ...over });
+const upgrade = (over: Partial<UpgradeProps>): UpgradeProps => ({ plan: 'nobadge', title: 'Без бейджа', price: '1 990 ₽', paymentsOn: true, verified: true, offerVersion: 'V1', purchaseTermsVersion: 'purchase-credits-v1', questions: 3000, current: FREE, ...over });
 const main = (child: ReactElement) => (theme: Theme) => createElement(Fragment, null, createElement(SiteHeader, { theme }),
   createElement('main', { className: 'center container' }, child));
 const ret = (state: ReturnState) => main(createElement('section', { className: 'card stack upgrade' }, createElement(ReturnView, { state })));
 const PAGES: Record<string, (theme: Theme) => ReactElement> = {
-  pricing: (theme) => createElement(Pricing, { theme, answers: { free: { day: 50, month: 300 }, paid: { day: 300, month: 3000 } } }),
+  pricing: (theme) => createElement(Pricing, { theme, answers: { free: { day: 50, month: 300 }, paid: { day: 300 } } }),
   pay: main(createElement(UpgradeScreen, upgrade({}))),
-  'pay-current': main(createElement(UpgradeScreen, upgrade({ plan: 'studio', title: 'Студия', price: '4 900 ₽',
+  'pay-legacy': main(createElement(UpgradeScreen, upgrade({ legacyEntitlementActive: true }))),
+  'pay-current': main(createElement(UpgradeScreen, upgrade({ plan: 'studio', title: 'Студия', price: '9 990 ₽', questions: 15000,
     current: { plan: 'nobadge', plan_source: 'payment', plan_paid_until: '2026-10-26T09:00:00.000Z' } }))),
   interest: main(createElement(UpgradeScreen, upgrade({ paymentsOn: false }))),
   'return-waiting': ret({ kind: 'waiting', attempts: 3 }),
@@ -54,9 +55,9 @@ import { UpgradeScreen } from './apps/web/src/app/upgrade/UpgradeScreen'; import
 const p = window.__PROPS; const root = document.getElementById('root');
 hydrateRoot(root, p.kind === 'upgrade' ? createElement(UpgradeScreen, p.props) : createElement(ReturnScreen, p.props));`;
 let bundle = '';
-type Api = { checkout: Array<{ status: number; body: unknown }>; checkoutBodies: unknown[]; interestBodies: unknown[]; statuses: Array<{ status: number; body: unknown }>; polls: number };
+type Api = { renderedPurchaseVersion: string; renderedPrice: string; checkout: Array<{ status: number; body: unknown }>; checkoutBodies: unknown[]; interestBodies: unknown[]; statuses: Array<{ status: number; body: unknown }>; polls: number };
 let api: Api;
-const reset = () => { api = { checkout: [], checkoutBodies: [], interestBodies: [], statuses: [], polls: 0 }; };
+const reset = () => { api = { renderedPurchaseVersion: 'purchase-credits-v1', renderedPrice: '1 990 ₽', checkout: [], checkoutBodies: [], interestBodies: [], statuses: [], polls: 0 }; };
 
 let server: Server;
 let base: string;
@@ -78,7 +79,7 @@ beforeAll(async () => {
       const live = /^\/live-(upgrade|interest|return)\.html$/.exec(url.pathname);
       if (live) {
         const kind = live[1] === 'return' ? 'return' : 'upgrade';
-        const props = kind === 'return' ? { intentId: INTENT } : upgrade({ paymentsOn: live[1] === 'upgrade' });
+        const props = kind === 'return' ? { intentId: INTENT } : upgrade({ paymentsOn: live[1] === 'upgrade', purchaseTermsVersion: api.renderedPurchaseVersion, price: api.renderedPrice });
         // renderToString, а не renderToStaticMarkup: гидрации нужны разделители соседних текстовых узлов (иначе React #418).
         const markup = kind === 'upgrade' ? renderToString(createElement(UpgradeScreen, props as UpgradeProps)) : renderToString(createElement(ReturnScreen, props as { intentId: string }));
         res.setHeader('content-type', 'text/html; charset=utf-8');
@@ -141,10 +142,11 @@ for (const [engineName, engine] of Object.entries(engines)) describe(engineName,
     expect(await page.locator('input').count()).toBe(0);
     expect(await page.getByRole('button', { name: /Оплатить/ }).count()).toBe(0);
     expect(await page.getByRole('button', { name: 'Сообщите мне' }).count()).toBe(1);
-    expect(text).toContain('Цена предварительная');
+    expect(text).not.toContain('Цена предварительная');
   }));
-  it('тарифы: «цена предварительная» у каждой платной цены, кнопки ведут на /upgrade', () => open('pricing', 'dark', { width: 390, height: 844 }, async page => {
-    expect(await page.locator('.plan .price-note').allTextContents()).toEqual(['Цена предварительная', 'Цена предварительная']);
+  it('тарифы: утверждённые цены пакетов, кнопки ведут на /upgrade', () => open('pricing', 'dark', { width: 390, height: 844 }, async page => {
+    expect(await page.locator('.plan .price-note').count()).toBe(0);
+    expect(await page.locator('.plan .price').allTextContents()).toEqual(['0 ₽', '1 990 ₽ / 30 дней', '9 990 ₽ / 30 дней']);
     expect(await page.getByRole('link', { name: 'Убрать бейдж' }).getAttribute('href')).toBe('/upgrade?plan=nobadge');
     expect(await page.getByRole('link', { name: 'Подключить студию' }).getAttribute('href')).toBe('/upgrade?plan=studio');
   }));
@@ -158,18 +160,21 @@ for (const [engineName, engine] of Object.entries(engines)) describe(engineName,
   it('AC-2 интерактив: «Оплатить» → POST /api/checkout с планом и ключом → переход на confirmation_url; кнопка гаснет, ключ один на экран', () => live('upgrade', async page => {
     api.checkout.push({ status: 503, body: { error: { code: 'payment_provider_unavailable', message: 'Платёжный сервис временно недоступен. Повторите через минуту' } } });
     api.checkout.push({ status: 201, body: { data: { intent_id: INTENT, redirect_url: `${base}/yookassa-form` } } });
-    await page.getByRole('button', { name: 'Оплатить 990 ₽' }).click();
+    await page.getByRole('checkbox', { name: /Принимаю оферту/ }).check();
+    await page.getByRole('button', { name: 'Оплатить 1 990 ₽' }).click();
     await expect.poll(() => page.getByRole('alert').textContent()).toContain('Платёжный сервис временно недоступен');
-    await page.getByRole('button', { name: 'Оплатить 990 ₽' }).click();
+    await page.getByRole('checkbox', { name: /Принимаю оферту/ }).check();
+    await page.getByRole('button', { name: 'Оплатить 1 990 ₽' }).click();
     await page.waitForURL(`${base}/yookassa-form`);
     expect(api.checkoutBodies).toHaveLength(2);
     const [first, second] = api.checkoutBodies as Array<{ plan: string; idempotency_key: string }>;
-    expect(first).toMatchObject({ plan: 'nobadge', offer_version: 'V1' });
+    expect(first).toMatchObject({ plan: 'nobadge', offer_version: 'V1', purchase_terms_version: 'purchase-credits-v1' });
     expect(first!.idempotency_key).toMatch(/^[A-Za-z0-9_-]{8,128}$/);
     expect(second!.idempotency_key).toBe(first!.idempotency_key);
   }));
   it('payments_off от сервера → экран интереса без перезагрузки; «Сообщите мне» пишет заявку', () => live('upgrade', async page => {
     api.checkout.push({ status: 409, body: { error: { code: 'payments_off', message: 'Оплата скоро откроется' } } });
+    await page.getByRole('checkbox', { name: /Принимаю оферту/ }).check();
     await page.getByRole('button', { name: /Оплатить/ }).click();
     await expect.poll(() => page.locator('[data-state="interest"]').count()).toBe(1);
     await page.getByRole('button', { name: 'Сообщите мне' }).click();
@@ -200,11 +205,44 @@ for (const [engineName, engine] of Object.entries(engines)) describe(engineName,
     expect(await page.locator('[data-state="succeeded"]').innerText()).toContain('1 декабря 2026');
     expect(await page.locator('[data-state="succeeded"]').innerText()).toContain('Сейчас в аккаунте действует план «Студия»');
   }));
+  it('commercial terms changes require a full refresh and fresh unchecked acceptance', () => live('upgrade', async page => {
+    const pay = page.getByRole('button', { name: /Оплатить/ });
+    expect(await pay.isDisabled()).toBe(true);
+    api.checkout.push({ status: 409, body: { error: { code: 'purchase_terms_changed', version: 'purchase-credits-v2', message: 'Условия изменились' } } });
+    await page.getByRole('checkbox').check();
+    await pay.click();
+    await page.getByRole('button', { name: 'Обновить и проверить условия' }).waitFor();
+    expect(api.checkoutBodies).toHaveLength(1);
+    expect(await page.getByRole('button', { name: /Оплатить/ }).count()).toBe(0);
+    expect(await page.textContent('main')).toContain('1 990 ₽');
+    api.renderedPurchaseVersion = 'purchase-credits-v2'; api.renderedPrice = '2 990 ₽';
+    await Promise.all([page.waitForEvent('load'), page.getByRole('button', { name: 'Обновить и проверить условия' }).click()]);
+    expect(await page.getByRole('checkbox').isChecked()).toBe(false);
+    expect(await page.getByRole('button', { name: /Оплатить/ }).isDisabled()).toBe(true);
+    expect(await page.textContent('main')).toContain('2 990 ₽');
+    expect(api.checkoutBodies).toHaveLength(1);
+    api.checkout.push({ status: 201, body: { data: { intent_id: INTENT, redirect_url: `${base}/yookassa-form` } } });
+    await page.getByRole('checkbox').check(); await page.getByRole('button', { name: /Оплатить/ }).click();
+    await page.waitForURL(`${base}/yookassa-form`);
+    expect(api.checkoutBodies[1]).toMatchObject({ purchase_terms_version: 'purchase-credits-v2' });
+  }));
+  for (const code of ['legacy_entitlement_active', 'bot_limit_conflict']) it(`${code} offers an actionable path and stops checkout`, () => live('upgrade', async page => {
+    api.checkout.push({ status: 409, body: { error: { code, message: 'Конфликт' } } });
+    await page.getByRole('checkbox').check(); await page.getByRole('button', { name: /Оплатить/ }).click();
+    const notice = page.locator('.upgrade [role="status"]');
+    await expect.poll(() => notice.textContent()).toContain(code === 'legacy_entitlement_active' ? 'прежний месячный' : 'Ботов больше');
+    expect(await page.getByRole('button', { name: /Оплатить/ }).count()).toBe(0);
+    expect(await notice.getByRole('link').count()).toBeGreaterThan(0);
+    expect(api.checkoutBodies).toHaveLength(1);
+  }));
   it('a changed offer needs a new explicit action', () => live('upgrade', async page => {
     api.checkout.push({ status: 409, body: { error: { code: 'offer_version_changed', version: 'V2', message: 'Оферта обновилась' } } });
+    await page.getByRole('checkbox', { name: /Принимаю оферту/ }).check();
     await page.getByRole('button', { name: /Оплатить/ }).click();
     await page.getByRole('link', { name: /редакция V2/ }).waitFor();
+    expect(await page.getByRole('checkbox').isChecked()).toBe(false);
     expect(api.checkoutBodies).toHaveLength(1);
+    await page.getByRole('checkbox', { name: /Принимаю оферту/ }).check();
     await page.getByRole('button', { name: /Оплатить/ }).click();
     await expect.poll(() => api.checkoutBodies.length).toBe(2);
     expect(api.checkoutBodies[1]).toMatchObject({ offer_version: 'V2' });

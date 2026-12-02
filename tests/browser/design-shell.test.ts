@@ -33,7 +33,7 @@ const documents = { terms: { version: readTrustDocument('terms').version, path: 
 const PAGES: Record<string, (theme: Theme) => ReactElement> = {
   landing: theme => createElement(Landing, { theme }),
   'landing-arrival': theme => createElement(Landing, { theme, arrival: 'Бот как на stomatologia-ulybka-na-arbate.ru — для вашего сайта' }),
-  pricing: theme => createElement(Pricing, { theme, answers: { free: { day: 17, month: 257 }, paid: { day: 83, month: 941 } } }),
+  pricing: theme => createElement(Pricing, { theme, answers: { free: { day: 17, month: 257 }, paid: { day: 83 } } }),
   login: theme => createElement(Fragment, null, createElement(SiteHeader, { theme }),
     createElement('main', { className: 'center container' }, createElement(AuthForm, { documents }))),
   signup: theme => createElement(Fragment, null, createElement(SiteHeader, { theme }),
@@ -116,15 +116,15 @@ for (const [engineName, engine] of Object.entries(engines)) describe(engineName,
         expect(await page.locator('.plan h2').allTextContents()).toEqual(['Попробовать','Для своего сайта','Для студии']);
         const day = page.getByRole('row', { name: /Ответов в сутки на бота/ });
         expect(await day.locator('td').allTextContents()).toEqual(['17','83','83']);
-        expect(await page.getByRole('row', { name: /Ответов в месяц на бота/ }).locator('td').allTextContents()).toEqual(['257','941','941']);
+        expect(await page.getByRole('row', { name: /^Вопросов / }).locator('td').allTextContents()).toEqual(['257 в календарный месяц на бота','3\u00a0000 в пакете на аккаунт','15\u00a0000 в пакете на аккаунт']);
         const pageBudgets = [PAGES_BY_PLAN.free, PAGES_BY_PLAN.nobadge, PAGES_BY_PLAN.studio].map(value => value.toLocaleString('ru-RU'));
         const budgetRow = page.getByRole('row', { name: /Страниц за чтение сайта/ });
         expect(await budgetRow.locator('td').allTextContents()).toEqual(pageBudgets);
         expect(await page.getByText('Страниц на бота').count()).toBe(0);
-        for (const [i, d, m, href] of [[0,17,257,'/#site-url'],[1,83,941,'/upgrade?plan=nobadge'],[2,83,941,'/upgrade?plan=studio']] as const) {
+        for (const [i, d, m, href] of [[0,17,257,'/#site-url'],[1,83,3000,'/upgrade?plan=nobadge'],[2,83,15000,'/upgrade?plan=studio']] as const) {
           const plan = page.locator('.plan').nth(i);
           expect(await plan.textContent()).toContain(`Ответов в сутки на бота: ${d}`);
-          expect(await plan.textContent()).toContain(`Ответов в месяц на бота: ${m}`);
+          expect(await plan.textContent()).toContain(`${i === 0 ? 'Вопросов в календарный месяц на бота' : 'Вопросов в пакете на аккаунт'}: ${m.toLocaleString('ru-RU')}`);
           expect(await plan.getByText(`Страниц за чтение сайта: ${pageBudgets[i]}`, { exact: true }).isVisible()).toBe(true);
           expect(await plan.getByRole('link').getAttribute('href')).toBe(href);
         }
@@ -132,7 +132,7 @@ for (const [engineName, engine] of Object.entries(engines)) describe(engineName,
         await periods.locator('summary').click();
         const explanation = periods.locator('p');
         expect(await explanation.isVisible()).toBe(true);
-        expect(await explanation.textContent()).toMatch(/календарным суткам и месяцам Москвы.*одно чтение источника сайта.*30 дней/);
+        expect(await explanation.textContent()).toMatch(/календарным месяцам Москвы.*одно чтение источника сайта.*30 дней/);
       }));
     // R9: поле «адрес сайта» и «Создать бота» — в первом экране телефона, каждый селектор отдельно, до прокрутки.
     for (const { w, h } of FIRST_SCREEN_VIEWPORTS) it(`R9 / ${theme} ${w}x${h}: поле адреса и «Создать бота» в первом экране`,

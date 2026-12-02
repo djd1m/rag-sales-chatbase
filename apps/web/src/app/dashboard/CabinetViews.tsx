@@ -2,6 +2,8 @@
 // состояния и запросов: ту же разметку рендерит браузерный набор прибора (tests/browser/bot-cabinet.test.ts),
 // состояние и запросы — BotListScreen / BotScreen. Написано заново (ADR-016); классы и токены — design-shell и
 // preview-flow (globals.css). Лента стадий — адаптация N5 (lib/source-ribbon.ts).
+import type { AnswerAllowanceView } from '@n6/db';
+import { AnswerAllowancePanel } from './AnswerAllowancePanel';
 import { OwnerAnswerSource, OwnerChecks } from '../OwnerAnswerSource';
 import type { ReactNode } from 'react';
 import { TEXT_MAX_BYTES } from '@n6/rag/constants';
@@ -82,11 +84,12 @@ export function BotForm(p: BotFormProps) {
   </form>;
 }
 
-export function BotListSection({ list, create, pdf = false }: { list: BotListView; create: ReactNode; pdf?: boolean }) {
+export function BotListSection({ list, create, allowance, pdf = false }: { list: BotListView; create: ReactNode; allowance: AnswerAllowanceView | null; pdf?: boolean }) {
   const canCreate = list.bots.length < list.limit;
   return <>
     <div className="cabinet-head"><h1>Мои боты</h1>
       <p className="muted plan-line">План: <strong>{PLAN_TITLE[list.plan]}</strong> · ботов {list.bots.length} из {list.limit}</p></div>
+    <AnswerAllowancePanel allowance={allowance} />
     {pdf && <p className="notice">Выберите бота для загрузки PDF{canCreate ? ' или создайте нового' : ''}. До 10 МБ и 100 страниц, с текстовым слоем.</p>}
     <ul className="bot-list" aria-label="Боты">{list.bots.map((bot) => <li key={bot.bot_id} className="card bot-card stack">
       <h2 className="bot-card-title"><a href={`/dashboard/bots/${bot.bot_id}`}>{bot.company_name}</a></h2>
@@ -207,7 +210,7 @@ export function OwnerChat(p: { companyName: string; messages: OwnerMessage[]; dr
       <button type="submit" disabled={p.busy}>{p.busy ? 'Ищем ответ…' : 'Спросить'}</button>
     </form>
     {p.error && <p role="alert" className="chat-error">{p.error}</p>}
-    <p className="chat-foot muted">Тестовые вопросы расходуют суточный лимит ответов бота.</p>
+    <p className="chat-foot muted">Тестовые вопросы расходуют тот же баланс, что и вопросы посетителей. Суточные пределы сохраняются.</p>
     <OwnerChecks />
     {p.botId && p.messages.some(m => m.kind === 'answered') && <p><a className="button secondary" href={`/dashboard/bots/${p.botId}/install`}>Перейти к установке</a></p>}
   </div>;

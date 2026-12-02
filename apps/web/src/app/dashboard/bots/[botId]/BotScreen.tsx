@@ -2,13 +2,15 @@
 // Контейнер экрана бота (FR-BOT-001): источники с лентой стадий и «Повторить», добавление сайта/PDF, тестовый чат
 // владельца, настройки. Пока есть незавершённая задача — страница перечитывается сервером раз в 3 с (router.refresh):
 // источник истины — строка index_job в Postgres, не состояние браузера (long-running-job).
+import type { AnswerAllowanceView } from '@n6/db';
+import { AnswerAllowancePanel } from '../../AnswerAllowancePanel';
 import { useEffect, useState, type ReactNode } from 'react';
 import { useRouter } from 'next/navigation';
 import { dataOf, errorOf, send } from '../../../../lib/api-client';
 import { requestUnverify, requestVerify } from '../../../../lib/verify-request';
 import { AddSource, BotForm, OwnerChat, SourceList, type FieldErrors, type OwnerMessage, type SourceItemView } from '../../CabinetViews';
 import { GateBanner } from '../../GateBanner';
-import { MonthBanner, PublishBlock, SummaryBlock, type PublishView, type SummaryView } from './BotExtrasViews';
+import { PublishBlock, SummaryBlock, type PublishView, type SummaryView } from './BotExtrasViews';
 import { VerifyBlock, type VerificationEventView } from './VerifyBlock';
 
 const REFRESH_MS = 3000;
@@ -18,7 +20,7 @@ export interface BotScreenProps { botId: string; companyName: string; contact: s
 // public-page-and-summary: сводка за 7 дней (FR-BOT-004) и демо-страница (FR-GROWTH-005) — разметка в BotExtrasViews.
 // gate-onboarding (A-N6-066): отметку сняла база (дата) и число посетителей с заглушкой «настраивается» за 7 дней.
 // verify-audit (A-N6-077): дата установки стоящей отметки и последние события журнала отметки.
-export interface BotScreenState { answersVerified: boolean; verification: { verifiedAt: string | null; events: VerificationEventView[] }; gate: { resetAt: string | null; stubVisitors: number }; monthAnswers: { used: number; limit: number }; summary: SummaryView | null; publicPage: PublishView }
+export interface BotScreenState { answersVerified: boolean; verification: { verifiedAt: string | null; events: VerificationEventView[] }; gate: { resetAt: string | null; stubVisitors: number }; allowance: AnswerAllowanceView | null; summary: SummaryView | null; publicPage: PublishView }
 
 export function BotScreen(p: BotScreenProps & BotScreenState) {
   return <BotWorkspace key={p.botId} {...p} />;
@@ -92,7 +94,7 @@ function BotWorkspace(p: BotScreenProps & BotScreenState) {
       if (status !== 200 || !data) { setChatError(errorOf(body)?.message ?? 'Не удалось получить ответ. Повторите'); return; }
       const reply: OwnerMessage = data.status === 'answered' && data.source ? { kind: 'answered', text: data.text, source: data.source } : data.status === 'small_talk' ? { kind: 'small_talk', text: data.text } : { kind: 'unknown', text: data.text, contact: data.contact };
       setMessages((m) => [...m, { kind: 'question', text: question }, reply]); setDraft('');
-    } catch { setChatError('Нет связи с сервером. Повторите'); } finally { setAsking(false); }
+    } catch { setChatError('Нет связи с сервером. Повторите'); } finally { setAsking(false); router.refresh(); }
   };
 
   const [settings, setSettings] = useState({ name: p.companyName, contact: p.contact, greeting: p.greeting });
@@ -163,7 +165,7 @@ function BotWorkspace(p: BotScreenProps & BotScreenState) {
   return <BotLayout {...p} ready={ready}
     gate={<GateBanner verified={verified} justVerified={justVerified} ready={ready} resetAt={p.gate.resetAt} stubVisitors={p.gate.stubVisitors} chatHref="#chat-title"
       busy={verifying} error={verifyFrom === 'banner' ? verifyError : ''} onVerify={() => { void markVerified('banner'); }} />}
-    banner={<MonthBanner used={p.monthAnswers.used} limit={p.monthAnswers.limit} />}
+    banner={<AnswerAllowancePanel allowance={p.allowance} />}
     summary={<SummaryBlock summary={p.summary} erase={{ ...eraseLog,
       onAsk: () => setEraseLog({ confirming: true, busy: false, error: '', done: false }),
       onConfirm: () => { void eraseQuestionLog(); },

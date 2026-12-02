@@ -6,7 +6,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { createServer, type Server } from 'node:http';
 import { mkdirSync, readFileSync } from 'node:fs';
-import { createElement, Fragment, type ReactElement } from 'react';
+import { createElement, Fragment, type ReactElement, type ComponentProps } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { chromium, webkit, type Browser, type Page } from 'playwright';
 import { domRules, axeRule, textZoomRule } from '../../scripts/responsive/rules.mjs';
@@ -16,6 +16,7 @@ import { AddSource, BotForm, BotListSection, OwnerChat, SourceList, type BotList
 import { InstallView, type InstallViewProps } from '../../apps/web/src/app/dashboard/InstallViews';
 import { BotLayout } from '../../apps/web/src/app/dashboard/bots/[botId]/BotScreen';
 import { MonthBanner, PublishBlock, SummaryBlock, VerifyBlock } from '../../apps/web/src/app/dashboard/bots/[botId]/BotExtrasViews';
+import { AnswerAllowancePanel } from '../../apps/web/src/app/dashboard/AnswerAllowancePanel';
 import { SiteHeader } from '../../apps/web/src/app/SiteHeader';
 vi.mock('next/navigation', () => ({ useRouter: () => ({ push: () => {}, replace: () => {}, refresh: () => {} }) }));
 
@@ -64,10 +65,18 @@ const install = (over: Partial<InstallViewProps>): ReactElement => createElement
 const DIRECTIVES = [`script-src ${ORIGIN}`, `connect-src ${ORIGIN}`, `img-src ${ORIGIN} data:`];
 const main = (child: ReactElement) => (theme: Theme) => createElement(Fragment, null, createElement(SiteHeader, { theme }),
   createElement('main', { className: 'center container' }, child));
+const allowancePage = (props: ComponentProps<typeof AnswerAllowancePanel>) => main(createElement(Fragment, null, createElement('h1', null, 'Баланс вопросов'), createElement(AnswerAllowancePanel, props)));
 const PAGES: Record<string, (theme: Theme) => ReactElement> = {
-  list: main(createElement(BotListSection, { list: LIST, create: createElement(BotForm, { idPrefix: 'new-bot', name: '', contact: '', greeting: '', errors: {},
+  'paid-allowance': allowancePage({ allowance: { kind: 'paid_credits', scope: 'account', plan: 'studio', planSource: 'payment', monthly: null,
+    paid: { granted: 18000, used: 142, remaining: 17858, expiresAt: '2027-01-31T21:00:00Z' } } }),
+  'paid-exhausted': allowancePage({ allowance: { kind: 'paid_credits', scope: 'account', plan: 'studio', planSource: 'payment', monthly: null,
+    paid: { granted: 15000, used: 15000, remaining: 0, expiresAt: '2027-01-31T21:00:00Z' } } }),
+  'allowance-unavailable': allowancePage({ allowance: null }),
+  'legacy-allowance': allowancePage({ allowance: { kind: 'legacy_month', scope: 'bot', plan: 'nobadge', planSource: 'operator', paid: null,
+    monthly: { limit: 3000, used: 11, remaining: 2989, resetsAt: '2027-01-31T21:00:00Z', entitlementEndsAt: null } } }),
+  list: main(createElement(BotListSection, { list: LIST, allowance: null, create: createElement(BotForm, { idPrefix: 'new-bot', name: '', contact: '', greeting: '', errors: {},
     busy: false, submitLabel: 'Создать бота', contactRequired: false, onChange: noop, onSubmit: noop }) })),
-  limit: main(createElement(BotListSection, { list: { plan: 'free', limit: 1, bots: [LIST.bots[0]!] }, create: null })),
+  limit: main(createElement(BotListSection, { list: { plan: 'free', limit: 1, bots: [LIST.bots[0]!] }, allowance: null, create: null })),
   bot: main(createElement(BotLayout, { botId: BOT, companyName: 'Стоматология «Улыбка»', contact: '', greeting: '', sources: SOURCES, ready: true,
     sourcesBlock: createElement(Fragment, null, createElement(SourceList, { ...LIST_HANDLERS, sources: SOURCES }),
       createElement(AddSource, { url: '', busy: false, errors: { url: 'Этот адрес ведёт во внутреннюю или служебную сеть — такие адреса мы не читаем' }, onUrl: noop, onSite: noop, onPdf: noop })),
@@ -170,7 +179,7 @@ for (const [engineName, engine] of Object.entries(engines)) describe(engineName,
       expect(errors(await textZoomRule(page))).toEqual([]);
     }));
   }
-  for (const width of [320, 360, 414, 768, 1024, 1440]) for (const name of ['list', 'bot', 'install-ready', 'extras']) {
+  for (const width of [320, 360, 414, 768, 1024, 1440]) for (const name of ['list', 'bot', 'install-ready', 'extras', 'paid-allowance', 'paid-exhausted', 'legacy-allowance', 'allowance-unavailable']) {
     it(`${name} ${width}: без горизонтального скролла, цели ≥ 44`, () => open(name, 'dark', { width, height: width === 1440 ? 900 : 844 }, async page => {
       expect(errors(await domRules(page, ['R1', 'R2']))).toEqual([]);
       if (width === 320 || width === 1440) {

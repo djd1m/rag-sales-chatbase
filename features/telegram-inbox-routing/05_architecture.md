@@ -1,83 +1,92 @@
-# Архитектура и границы исполнения
+# Архитектура durable Telegram router
 
-## Где изменяется код
+## Ownership
 
-**Clipmkr / VPS поддержки** — один router-код и единственный процесс/подписка
-Telegram, конфигурация двух целей и сервисного resolver. **Суфлёр / 78.17.53.233** —
-OpenSpec/ADR, профиль нового бота, age-handoff и квитанция. Пароли Admin и токен
-Clipmkr между VPS не переносить. Web/worker Суфлёра не меняются.
+Код/том/worker на VPS поддержки в Clipmkr. Суфлёр хранит master-plan и профиль
+нового бота. Один процесс/одна Telegram-подписка. Оба токена в private env,
+read-only API pair отдельно, admin password не runtime credential.
 
-ID 1/2 — наблюдавшиеся, не универсальные константы. Перед выпуском хаб проверяет
-name/website/UUID обоих inbox и действующие bot/chat. Уникальность inbox IDs и
-bot tokens проверяется в конфиге; соответствие реального bot ID/чата — release gate.
-Оба токена находятся в одном процессе: общий отказ и увеличенный blast radius
-явно зафиксированы. Read-only API pair остаётся на VPS поддержки.
+## Ingress
 
-## Обработка одной доставки
+HMAC raw body + limit1MiB → JSON/eligibility/UUID validation → SQLite BEGIN
+IMMEDIATE/unique event insert → COMMIT →204. Дубликат с тем же minimal identity
+даёт204 после чтения существующей строки. Conflict conversation UUID→409,
+invalid envelope→400, подпись→401, oversize→413. Игнорируемые события→204 без SQL.
+SQLite error/full/capacity →503, safe counter и readiness failure. Upstream
+не повторяет non-2xx: до COMMIT это реальная граница возможной потери уведомления.
 
-1. GET healthz — только живость процесса. Остальные непредусмотренные пути — 404.
-2. POST /libredesk: header shape, лимит 1 MiB, constant-time HMAC сырых байтов
-   до JSON parse или API. Невалидная подпись — 401, malformed тело — 400/413.
-3. webhook.test и не-message.created → 204 без lookup. Поля incoming/contact,
-   private=false и допустимый conversation_uuid обязательны до resolver.
-4. Admission максимум 4 обработчика, превышение → 503 без очереди; слот в finally.
-5. Ровно один GET `https://support.clipmkr.ru/api/v1/conversations/{uuid}` с
-   Basic key:secret, timeout 1500 мс, redirect:error, response limit 1 MiB.
-   Ответ 200 JSON обязан иметь data.uuid, равный UUID из подписанного события
-   (канонический lower-case), и data.inbox_id — положительный safe integer.
-6. Сохранить результат в переменную этой доставки, выбрать ровно одну цель
-   allowlist. Неизвестный ID → 204 skip. Любая ошибка lookup → 503, ноль отправок,
-   без raw inbox fallback, второго lookup или broadcast.
-7. Одна попытка выбранному Telegram, timeout 2000 мс, redirect:error. Текст —
-   фиксированный brand и каноническая ссылка на диалог. Telegram response проверяет
-   ok/message_id/chat.id/точный text до delivered. Сохранить прежнее поведение:
-   даже при Telegram failure webhook возвращает 204, ошибка явно учитывается.
-   Сбой цели не переключает маршрут; следующий запрос другой цели независим.
+## Store
 
-Отдельная HTTP-доставка того же события снова делает lookup. Между доставками
-не кэшировать принадлежность UUID: перенос/изменение inbox учитывается свежим
-чтением. Даже если API поменяется во время обработки, на одну доставку есть только
-один результат и одна цель. Event-time classification и exactly-once не обещаются.
-Старые внешние дубли после переноса могут прийти разным продуктам; это явно вне
-гарантии «одна доставка → одна цель». Для строгой event-time семантики нужен DTO change.
+SQLite отдельного relay: event, destination_delivery, schema_version. Схема и
+invariants в DDD/ADR-002. RW volume только /data, сам container read_only.
+Поддержку node:sqlite проверяют на закреплённом Node22.23.x до кода/выпуска;
+если не поддерживается, пересмотреть dependency/image через ADR, не импровизировать.
+WAL/synchronous=FULL считываются обратно. В schema startup/migrations только
+один writer, backward-compatible schema до безопасного rollback baseline.
 
-## Конфигурация router
+Права UID сервиса, /data0700 и DB/WAL/SHM0600. Не монтировать root0600 так,
+чтобы nonroot не мог читать/писать. Ни tokens, ни raw payload/API body в SQLite.
+Backup — SQLite backup API/согласованный snapshot, не просто копия DB без WAL.
+До выпуска задать cadence/max-age/целевой RPO; при restore записать фактический gap/RPO.
 
-Существующие TELEGRAM_BOT_TOKEN/TELEGRAM_SUPPORT_CHAT_ID остаются целью Clipmkr,
-LIBREDESK_TELEGRAM_WEBHOOK_SECRET сохраняет единственную текущую подписку.
-Предлагаемые новые поля: LIBREDESK_TELEGRAM_INBOX_ID (Clipmkr),
-LIBREDESK_RESOLVER_API_KEY, LIBREDESK_RESOLVER_API_SECRET;
-опциональная **целиком заданная** тройка SUFLER_SUPPORT_INBOX_ID,
-SUFLER_TELEGRAM_BOT_TOKEN, SUFLER_TELEGRAM_SUPPORT_CHAT_ID включает вторую цель.
-Имена проверить K1 на checkout Clipmkr до кода. Пустая/частичная/невалидная
-конфигурация или дубли ID/токенов — ошибка старта. На первом этапе вторая тройка
-целиком отсутствует, поэтому inbox Суфлёра пропускается без отправки.
+## Resolver worker
 
-Origin resolver и conversation URL закреплены; brand выводится по записи
-статической таблицы, не из payload и не из URL. Env 0600, не Git/не HTML/не логи.
-Ресурсы: 96 MiB/0.25 CPU/pids 64, read_only/nonroot/cap_drop ALL,
-no-new-privileges; только существующая сеть helpdesk, без наружных портов.
-Новый IP/SSRF исключение не нужны, если остаётся текущий endpoint/router IP;
-хаб сверяет адрес /32 и сохраняет ssrf.enabled/прочие исключения.
+Взять due event транзакционным lease claim с версией. Не держать SQL tx на HTTP.
+GET fixed origin по conversation UUID, Basic key:secret, timeout1.5с/limit1MiB/
+redirect:error. Known validated ID/uuid→normal decision и target в одном COMMIT.
+Иначе next_due по0/1/5/15мин; после downtime одна финальная проверка. Последняя
+ошибка/unknown ID→fallback decision+две targets атомарно. Нет раннего broadcast.
+Решение необратимо без отдельной операторской процедуры; late success не reroute.
 
-## Надёжность и наблюдение
+## Delivery worker
 
-Один lookup и один send на доставку вместо двух. Sender не повторяет non-2xx,
-Telegram тоже одна попытка. Следить за accepted/skipped/resolver_failed/
-telegram_failed/delivered и очередью Libredesk вручную при ошибках. Метрики и
-логи **relay** не содержат API response/payload/Basic/token URLs. Upstream
-Libredesk может логировать payload на debug: хаб проверяет рабочий log level,
-не включает debug и не читает реальную переписку для проверки. Health не
-доказывает resolver permissions, маршрутизацию или доставку.
+Взять отдельный target lease. Snapshot bot ID/chat ID сравнить с актуальным
+профилем; mismatch→blocked, токен в SQLite не писать. Сформировать fixed normal
+или fallback текст/reference/link. Одна попытка в Telegram≤2с; ok/message_id/chat/
+text validation→accepted COMMIT. Claim до HTTP списывает ordinal, сохраняет attempted_at,
+first_attempt/deadline/min_next_due; lease не возвращает budget, после шестой
+неоднозначной попытки нет седьмой automatic. Непроверенный ответ/timeout/network/5xx→retry_wait.
+429 уважает retry_after. Permanent400/401/403→blocked. Расписание0/1/5/15мин/1ч/6ч,
+макс6 попыток и24ч; истекшее окно→blocked без удаления. Accepted A никогда не
+переотправляется из-за B. Lease/version сравнивается при finish, expired inflight
+восстанавливается; crash после внешнего успеха до finish может создать дубль.
+При recovery overdue slots не проигрывать burst: one due attempt с новым будущим
+min_next_due=max(first+S[k+1],attempted_at+I[k]), далее max provider floor; offsets/
+интервалы и индексы заданы ADR-002. Deadline/6 ordinal не сбрасываются.
+Manual retry blocked — одна audited idempotent попытка после provider cooldown,
+не сбрасывает auto history и accepted siblings. Явный closed_unconfirmed терминален,
+не является accepted, сохраняет audit/dedup и освобождает active capacity.
 
-## Переход и откат
+## Backpressure, monitoring and retention
 
-Сохранить закрытые конфиги, signing secret и единственную подписку. Проверить,
-что параллельного старого глобального relay/дубликата подписки нет. Сначала
-заменить процесс router-кодом с одной целью Clipmkr; затем атомарно добавить
-проверенный профиль Суфлёра и пересоздать этот же процесс. Не создавать второй
-relay или подписку. На каждом этапе local matrix/readback/provenance/health.
+Не более4 параллельных операций, bounded HTTP/SQL timeouts. Event capacity10000,
+warning80%,critical90%; enqueue failure, blocked и overdue oldest pending видны
+хабу независимо от queue/Telegram. Конкретный monitor/log alert sink и ответственный
+оператор — обязательные release inputs, отсутствие наблюдения блокирует выпуск.
+Подробный liveness не считается доказательством delivery/readiness.
+Terminal events/dedup tombstones сохраняются30суток после всех accepted/
+closed_unconfirmed targets;
+pending/blocked не TTL-delete. Очистка батчами, метрики объёма/диска. Нельзя на
+disk pressure стирать активные jobs или пересоздавать том. После restore worker
+paused до сверки. Старый backup может забыть accepted и **весь ACKed event B**
+после cutoff. Сохранить более новую live DB/cutover, сверить metadata identities
+за gap, включая входящие за время pause. Источник отсутствует — явный RPO/gap/
+unknown count + решение оператора, не заявление восстановления всех ACK.
 
-При ошибке Суфлёра убрать его целую тройку из config и оставить фильтр Clipmkr.
-При общем дефекте — предыдущая фильтрующая ревизия, а при её отсутствии —
-отключить Telegram до исправления. Нефильтрующий образ не возвращать.
+## Configuration and cutover
+
+Существующий endpoint/signing secret сохранить. Обязательны обе готовые цели;
+проверить ID/UUID/bot/chat readback и уникальность IDs/tokens. Предлагаемые поля:
+LIBREDESK_TELEGRAM_INBOX_ID, LIBREDESK_RESOLVER_API_KEY/SECRET,
+SUFLER_SUPPORT_INBOX_ID, SUFLER_TELEGRAM_BOT_TOKEN/SUPPORT_CHAT_ID,
+LIBREDESK_TELEGRAM_QUEUE_PATH, LIBREDESK_TELEGRAM_WORKER_PAUSED. K1 на checkout Clipmkr.
+Токены Clipmkr сюда не переносить; профиль Суфлёра передать хабу age.
+
+Сначала поднять queue-aware код с paused worker и durable ingress на старом
+endpoint (ровно один consumer), проверить SQLite/commit/restart/config/backup.
+Новые события уже durable, но ещё не отправляются. Затем unpause worker после
+матрицы проверок; убедиться, что ожидающие jobs обрабатываются. Replay не меняет
+замороженные bot/chat. При проблеме pause worker, сохранить durable ingress/том,
+исправить config/retry вручную. Rollback только queue-compatible; при его отсутствии
+держать paused, не возвращать sync/unfiltered код и не удалять принятую очередь.
+Выпуск/доставка отмечаются отдельно; тестовые сообщения без согласования не слать.

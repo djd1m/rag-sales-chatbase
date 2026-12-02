@@ -1,7 +1,13 @@
 flowchart LR
-  L[Libredesk one message.created subscription] -->|HMAC| R[One router]
-  R -->|One lookup per HTTP delivery| A[Read only conversation API]
-  A -->|Validated uuid and inbox_id| C{One allowlist choice}
-  C -->|inbox 1| TC[Clipmkr bot and chat]
-  C -->|inbox 2| TS[Sufler bot and chat]
-  C -->|Unknown or resolver failure| X[No Telegram send]
+  L[Libredesk one signed subscription] --> H[HMAC and eligibility]
+  H --> Q[Durable SQLite enqueue]
+  Q --> ACK[204 after COMMIT]
+  Q --> R[Resolver retries 0 1 5 15 min]
+  R -->|Known inbox| N[Freeze one normal target]
+  R -->|Still unresolved| F[Freeze two fallback targets]
+  N --> D[Per-target durable delivery]
+  F --> D
+  D --> C[Clipmkr bot]
+  D --> S[Sufler bot]
+  D -->|Failure| W[Retry or retained blocked]
+  W --> D

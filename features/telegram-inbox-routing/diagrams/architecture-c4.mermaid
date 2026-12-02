@@ -1,0 +1,13 @@
+flowchart TB
+  subgraph Helpdesk_VPS
+    L[Libredesk]
+    R[One relay ingress and worker]
+    Q[(Persistent SQLite volume)]
+    M[Independent hub monitoring]
+    L -->|Signed global webhook| R
+    R -->|Durable ACK boundary| Q
+    R -->|Read only metadata| L
+    M -->|Readiness backlog disk errors| R
+  end
+  R -->|Normal or marked fallback| T[Two distinct Telegram bots and chats]
+  H[Hub operator] -->|Backup restore paused manual retry| Q

@@ -1,0 +1,21 @@
+sequenceDiagram
+  participant L as Libredesk
+  participant R as Relay
+  participant Q as SQLite
+  participant W as Worker
+  participant T as Telegram targets
+  L->>R: Signed eligible message UUID
+  R->>Q: Insert unique event and COMMIT
+  Q-->>R: Durable success
+  R-->>L: 204
+  W->>L: Lookup now / +1 / +5 / +15 min
+  alt Known inbox
+    W->>Q: Atomic normal decision and one target
+  else Final unresolved
+    W->>Q: Atomic fallback decision and two targets
+  end
+  loop Pending destinations independently
+    W->>T: Fixed label reference and link
+    T-->>W: Accepted or error or timeout
+    W->>Q: accepted / retry_wait / retained blocked
+  end

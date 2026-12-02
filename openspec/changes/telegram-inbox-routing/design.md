@@ -1,43 +1,45 @@
 ## Context
 
-Message.InboxID json:"-" отсутствует в webhook. GET conversations/{uuid}
-даёт data.uuid/inbox_id, нужен read-only service API pair. Два независимых relay
-могли бы прочитать разные inbox одного диалога при переносе и отправить обоим.
-Контракт и pinned source: features/telegram-inbox-routing/02_contract_evidence.md.
+Message.InboxID json:"-". Подписанные message UUID/conversation UUID позволяют
+unique event identity, GET conversation даёт inbox. Sender не повторяет ошибки.
+Owner approved durable retry + marked fallback both. Tier L, design-only now.
 
 ## Goals / Non-Goals
 
-Одна HTTP-доставка → один lookup текущего inbox → максимум одна выбранная цель.
-Нет гарантии по времени создания события, дедупликации, повторов или exactly-once.
-Код приложения Суфлёра и backend Libredesk не меняются.
+После durable enqueue не терять работу при рестарте: normal одной цели или
+fallback двум после окна повторов; accepted цели не повторять из-за другой.
+Pre-send attempt debit/no refund/ordinal intervals prevent crash budget reset and overdue burst.
+Audited manual single-attempt retry and closed_unconfirmed preserve history/capacity.
+Exactly-once Telegram, delivery до ingress COMMIT и потеря VPS/диска не гарантируются.
+Приложение Суфлёра и backend Libredesk не меняются.
 
 ## Decisions
 
-ADR-001: один router, одна активная Telegram-подписка. Отдельные bot/chat
-credentials; существующий endpoint/signing secret Clipmkr сохраняются.
-Алгоритм: HMAC → public contact event → один lookup → UUID/ID validation →
-одна allowlist цель или skip. Ошибка lookup → 503, ноль sends, без fallback/cache.
-Следующая доставка того же UUID делает новое чтение. Восемь named Confirmations
-ADR связаны с TASK-4 и разделом 3 tasks.md.
+ADR-001: одна подписка/router, одно замороженное решение на unique message event.
+ADR-002: SQLite WAL/FULL,204послеCOMMIT,0/1/5/15мин lookup; две отдельные цели
+fallback при final unresolved. Delivery retries0/1/5/15мин/1ч/6ч max6/24ч,
+retry_after lowerbound, permanent/exhausted→retained blocked. No tokens/PII in DB.
+DDD event/decision/delivery и named tests связаны с TASK1…7 feature plan.
 
 ## Risks / Trade-offs
 
-Общий процесс хранит оба токена: увеличенный blast radius и общая точка отказа.
-Одно чтение исключает гонку двух независимых relay в пределах одной доставки.
-Внешний повтор после переноса может попасть другому inbox: event-time binding
-и exactly-once не входят в контракт. Sender не повторяет non-2xx, поэтому нужны
-метрики отказов и ручная сверка очереди Libredesk, возможны потери уведомлений.
-204/healthy не доказывают доставку Telegram. Требуется проверка runtime contract.
+Общий процесс хранит оба токена. SQLite/COMMIT boundary требует реальных crash
+и дисковых тестов, backup с WAL и paused restore. Telegram timeout/crash после
+внешнего успеха может дать дубль, локальный unique не обеспечивает exactly-once.
+Dedup retention30суток; pending/blocked не очищаются. До durable ingress sender
+всё ещё может потерять уведомление, требуется независимое наблюдение хаба.
 
 ## Migration Plan
 
-Хаб проверяет ID/UUID, source/runtime digests, service API pair и ровно одну
-активную Telegram-подписку. Сначала filtered Clipmkr-only config, затем атомарно
-добавить профиль Суфлёра и пересоздать этот же процесс. Вторую подписку/relay
-не создавать. Откат — убрать профиль Суфлёра или вернуть фильтрующую ревизию;
-при её отсутствии отключить Telegram, а не восстановить unfiltered runtime.
+На хабе подготовить обе цели, API pair и том/UID. Queue-aware relay с paused
+worker на старом endpoint/секрете/одной подписке, проверить COMMIT/restart/readback.
+Затем unpause и drain pending. Rollback только queue-compatible; при проблеме
+paused worker и сохранённый том, не возврат sync/unfiltered code. После restore
+сначала сверить неоднозначные sends и пропущенные post-snapshot события,
+сохранить liveDB/cutoff/cutover и авторизованный metadata source. Если источник
+недоступен — явный RPO/gap/решение оператора, не заявление сохранения всех ACK.
 
 ## Open Questions
 
-Release inputs: новый bot token/chat ID, service API pair, ресурсный запас
-и выполнение на хабе/VPS поддержки. До их проверки выкладка не начинается.
+Release inputs: bot/chat Суфлёра, service API pair, runtime capability, ресурсный
+запас и независимый alert sink/ответственный оператор хаба. Без них выпуск блокирован.

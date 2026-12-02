@@ -1,0 +1,21 @@
+erDiagram
+  EVENT ||--o{ DESTINATION_DELIVERY : freezes
+  EVENT {
+    string event_key PK
+    string message_uuid
+    string conversation_uuid
+    string state
+    integer resolution_attempts
+    datetime next_due
+    string decision_kind
+  }
+  DESTINATION_DELIVERY {
+    string event_key PK
+    string product PK
+    string expected_bot_id
+    string expected_chat_id
+    string state
+    integer attempts
+    datetime lease_until
+    integer fence
+  }

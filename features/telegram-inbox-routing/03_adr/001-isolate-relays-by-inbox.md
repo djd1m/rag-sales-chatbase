@@ -1,70 +1,64 @@
-# ADR-001: один router и один авторитетный выбор inbox на доставку
+# ADR-001: один router и замороженное решение на сообщение
 
 ## Status
-Proposed — план, не применённое изменение. Название файла сохранено для lineage.
+Proposed, amended owner decision. Название файла сохранено для lineage.
 
 ## Context
 
-У глобального webhook нет inbox scope; Message.InboxID не сериализуется.
-Прямая проверка raw payload.inbox_id невозможна. Два независимых relay могут
-прочитать разный inbox одного диалога при переносе: 1→2 даёт оба уведомления,
-2→1 — ни одного. Это реальные QCSD замечания, исправляемые архитектурно.
-Источники: [контракт](../02_contract_evidence.md).
+Webhook не содержит inbox_id. Два relay с независимым lookup могут увидеть
+разные inbox и уведомить оба продукта одной доставкой. Ранее выбран один
+синхронный router, но он терял уведомление при ошибке API/Telegram. Владелец
+утвердил durable retries и резервную отправку обоим; reliability в ADR-002.
 
 ## Decision
 
-Один router на VPS поддержки, одна активная подписка message.created, один
-lookup на HTTP-доставку. В памяти сохранить разрешённые uuid/inbox_id, выбрать
-одну цель из фиксированного allowlist. Цель содержит отдельные bot/chat продукта.
-Не выполнять второй lookup и не рассылать в несколько целей. Существующий
-endpoint и signing secret Clipmkr сохраняются. Вторую подписку не создавать.
+Один router, одна подписка, две отдельные цели bot/chat. После durable enqueue
+worker разрешает inbox; известный ID — normal(product), неразрешимый после
+окна повторов — fallback(both). Решение и строки целей фиксируются одной
+транзакцией. Для одного event_key не создавать повторных решений/целей.
+Existing endpoint/signing secret Clipmkr сохранить, вторую подписку не создавать.
 
-После HMAC и допуска публичного incoming/contact выполнить GET conversation
-через read-only API key/secret. Проверить совпадение канонического UUID и safe
-integer inbox_id. Известный ID — одна Telegram-попытка выбранному боту; другой —
-204 skip. Ошибка — 503 без отправки и без fallback. Дополнительному raw inbox_id
-не доверять. Ответ API содержит лишние персональные поля: использовать только
-uuid/inbox_id в памяти, не хранить и не журналировать тело.
+В рамках одной resolver attempt только один GET и один результат. Между попытками
+до решения и разными сообщениями одного диалога — свежее чтение. После решения
+routing заморожен, повтор доставки того же message UUID не вызывает новый lookup.
+Цели fallback после решения не заменяются поздним normal: никакой третьей отправки.
 
-Каждая новая HTTP-доставка снова разрешает inbox: не кэшировать принадлежность
-между событиями. Выбор inbox относится к моменту lookup, а не времени создания
-сообщения. Повторная внешняя доставка после переноса может попасть другому
-продукту: гарантии exactly-once/event-time routing здесь нет.
+HMAC/eligibility проверяются до очереди. Неподписанные, private/agent и invalid
+payload никогда не broadcast. Ошибки 401/403/404/429/5xx, invalid/missing ID/UUID
+и неизвестный positive ID сначала сохраняют pending_resolution, после последней
+проверки — marked fallback. Результат API PII не сохраняется.
 
 ## Alternatives
 
-1. Два relay с отдельным lookup: отдельные токены/отказы, но двойная отправка или
-   потеря при переносе между их чтениями. Отклонено после независимого ревью.
-2. Backend webhook DTO с event-time inbox_id: лучшее будущее решение для строгой
-   event-time семантики, требует форка/сборки/обновления Libredesk и нового change.
-3. Прямой payload.inbox_id или эвристика по email/тексту: отсутствующий/ненадёжный контракт.
-4. Один router с одной классификацией: выбран; оба токена в одном процессе и
-   общий отказ. Отдельные credentials сохраняются, процессная изоляция не заявляется.
+1. Два relay: неоднозначная классификация при разных чтениях; отклонено QCSD.
+2. Сразу оба без очереди: не решает Telegram outage, лишние ранние уведомления.
+3. Event-time inbox в backend DTO: лучшее будущее решение для классификации,
+   но требует отдельного backend change и не заменяет очередь доставки.
+4. Один router + durable decision: выбран. Оба токена/общая точка отказа —
+   явный trade-off. Normal одна цель, подтверждённый владельцем fallback две.
 
-## Consequences
+## Boundaries
 
-Не более одного lookup и одной Telegram-попытки на доставку. Повторные внешние
-доставки могут дублироваться. Нет автоматических retries sender; ошибка resolver
-может потерять уведомление. Метрики и операторская сверка обязательны.
-Сбой Telegram конкретной цели не переключает маршрут; следующий запрос другого
-продукта должен работать. Откат — фильтрующая ревизия либо отключение уведомлений.
+Классификация — inbox в момент успешного lookup, не event-time. Unique key
+подавляет известный повтор в пределах retention; новый message UUID решается
+заново. В fallback обе команды видят только метку/reference/ссылку, без текста.
+Внешний sendMessage не атомарен с SQLite: exactly-once не обещается.
 
 ## Confirmation
 
-Будущие проверки в Clipmkr `tests/libredesk-telegram-adapter.test.mjs` и
-`tests/libredesk-telegram-routing.test.mjs` (сейчас не выполнялись):
+Будущие Clipmkr tests/libredesk-telegram-routing.test.mjs,
+tests/libredesk-telegram-adapter.test.mjs:
 
-- `routes only resolved own inbox`: 1/2/unknown, разные bot/chat, forged raw inbox hint.
-- `one lookup selects one destination per delivery`: fake API чередует 1→2 и 2→1;
-  один запрос разрешает только первое значение, один lookup и максимум один send.
-- `fresh resolution switches routing between deliveries`: один UUID, два разных
-  сообщения, ответ API 1→2 и 2→1; lookup для каждого, выбор меняется, cache mutant падает.
-- `resolver failures never notify`: timeout/401/403/404/429/5xx, JSON/UUID/ID/oversize/redirect.
-- `unsigned or nonpublic events never resolve`: HMAC first, private/agent/webhook.test.
-- `notifications contain only brand and canonical link`: маркеры PII/credentials не уходят.
-- `filtered rollback preserves isolation`: sole subscription, no old unfiltered revision.
-- `destinations stay independent under timeout and load`: сбой одной цели не переключает
-  её к другому боту, следующий запрос другой цели работает; bounded 4-slot admission.
+- `routes only resolved own inbox`: normal 1/2, raw forged hint не влияет.
+- `one lookup per resolution attempt`: fake API [1,2]/[2,1], только один read за attempt.
+- `fresh resolution switches routing between messages`: разные messages одного
+  UUID видят новый inbox, дубликат message — замороженное решение без lookup.
+- `unsigned or nonpublic events never enqueue`: HMAC/eligibility first.
+- `notifications contain only brand or fallback marker and canonical link`:
+  синтетические PII/credential маркеры не попадают ни в Telegram, ни SQLite/логи.
+- `queue-compatible rollback preserves pending work`: sole subscription и сохранённый volume.
+- `destination failures never reroute successful work`: normal не broadcast при
+  ошибке Telegram, fallback accepted A не повторяется из-за B.
 
-Нужны mutation controls удаления inbox guard, fail-open fallback и кэша UUID.
-Квитанции code/QE/deploy/delivery фиксируются отдельно. План не заявляет их прохождение.
+ADR-002 добавляет named durability/retry/dedup tests. Тесты здесь — планируемые,
+не пройденные. Исходные QCSD замечания/receipts сохраняются для перепроверки.

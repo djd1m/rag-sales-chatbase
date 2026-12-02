@@ -1,67 +1,83 @@
 # Требования и критерии приёмки
 
-Статус: проект решения, без реализации. Владелец запросил план 2 декабря 2026.
+Статус: пересмотр плана по решению владельца. Код/выкладка ещё не выполнены.
 
-## Исходное состояние и единица гарантии
+## Контракт
 
-Inbox Clipmkr имеет наблюдавшийся admin ID 1, Суфлёра — 2; перед выпуском
-нужен readback UUID/ID. Подписки message.created глобальные. Message.InboxID
-скрыт json:"-". Версию рабочего backend и relay проверяет хаб.
-Гарантия маршрутизации относится к **одной HTTP-доставке webhook**: один lookup,
-одна выбранная цель, максимум одна Telegram-попытка. Повторная внешняя доставка
-того же события — отдельная попытка, может увидеть уже другой inbox. Нет
-гарантии event-time классификации, отсутствия дублей или exactly-once.
+Libredesk message.created содержит подписанные message UUID/conversation UUID,
+но не inbox. Проверенный sender не повторяет non-2xx. Нужен durable приём на relay.
+Inbox 1/2 наблюдались для Clipmkr/Суфлёра; повторный readback перед выпуском.
 
 ## Functional requirements
 
-- FR-1: после HMAC сырых байтов и допуска публичного сообщения контакта один раз
-  GET `/api/v1/conversations/{uuid}` по подписанному conversation_uuid. Ответ
-  data.uuid совпадает с UUID запроса, data.inbox_id — положительный safe integer.
-  Выбрать ровно одну цель статического allowlist по этому ID. Не использовать
-  payload.inbox_id, email, имя, текст, второй lookup или broadcast.
-- FR-2: один router-процесс и ровно одна активная подписка message.created для
-  Telegram. Отдельные bot token/chat ID продуктов, уникальные ID маршрутов и
-  токены; перед включением сверить реальные bot ID и chat ID с профилями.
-  Никакого default route на Clipmkr. Чужой/неизвестный inbox → 204, ноль отправок.
-- FR-3: private notes, outgoing/agent и события кроме message.created не вызывают
-  resolver и Telegram. webhook.test даёт 204 без отправки. Первое и последующие
-  публичные incoming/contact сообщения обрабатываются одинаково.
-- FR-4: Telegram получает только фиксированное имя продукта и каноническую ссылку
-  support.clipmkr.ru по проверенному conversation UUID. Текст, контактные данные,
-  произвольные URL, cookies и credentials не пересылаются и не логируются.
-- FR-5: resolver использует API key/secret отдельного сервисного агента с
-  conversations:read + conversations:read_all либо доказанно более узким доступом.
-  Origin закреплён, HTTPS без redirect; admin login/password не runtime credentials.
-- FR-6: resolver 401/403/404/429/5xx, timeout, malformed/oversize JSON, чужой UUID
-  или неверный ID → 503, ноль отправок, безопасный счётчик ошибки. Без fallback,
-  retry или кэша принадлежности. Следующее событие того же UUID делает новый lookup.
-  Проверенный sender не повторяет non-2xx, поэтому возможна потеря уведомления;
-  нужны наблюдение/ручная сверка очереди Libredesk, без обещания guaranteed delivery.
-- FR-7: сначала заменить единственный relay Clipmkr фильтрующим router с одним
-  маршрутом Clipmkr, сохранив endpoint и signing secret. Только затем добавить
-  маршрут Суфлёра. Вторую подписку/параллельный старый relay не запускать. Откат —
-  предыдущая фильтрующая ревизия либо отключение Telegram; старую нефильтрующую не возвращать.
-- FR-8: реальный выпуск выполняется хабом на VPS поддержки по проверенной ревизии.
-  Ключи Clipmkr на VPS Суфлёра не переносить. Токен Суфлёра передавать хабу age
-  с проверкой SHA/target/получателя. Прочие сервисы, inbox и роли операторов не менять.
+- FR-1: после HMAC и eligibility сохранить event_key=fixed instance/event/message UUID
+  и conversation UUID в SQLite до 204. Повторный ключ — тот же event без новой
+  работы; иной conversation UUID с тем же key — 409 conflict. Не хранить raw body.
+- FR-2: один router/одна Telegram-подписка. Два проверенных отдельных bot/chat;
+  уникальные ID маршрутов и токены. Новый runtime запускается только при готовых
+  обеих целях и service API pair. Существующий endpoint/signing secret сохранить.
+- FR-3: private/agent/outgoing, webhook.test/другие события и invalid payload не
+  создают очередь и fallback. Неправильный HMAC — 401 до JSON/SQL/API.
+- FR-4: только фиксированный product или «Новое обращение, продукт определить не
+  удалось», стабильный несекретный reference и каноническая ссылка на диалог.
+  Текст обращения, PII, произвольные URL и credentials не попадают в Telegram/логи/БД.
+- FR-5: resolver GET conversation по подписанному UUID на fixed origin через
+  read-only API key/secret (read/read_all или доказанно более узкие права), без
+  admin password. Требовать matching data.uuid и positive safe-integer inbox_id.
+- FR-6: lookup по расписанию 0/1/5/15 минут от первого приёма, один lookup на
+  попытку. До решения не кэшировать принадлежность между попытками/разными
+  сообщениями. Known inbox до deadline → normal одна цель; итоговая ошибка/
+  неизвестный ID → fallback две цели. После downtime не burst старых попыток:
+  одна финальная проверка после deadline. Никакого раннего broadcast.
+- FR-7: durable decision normal/fallback и destination rows создаются атомарно.
+  Решение и bot ID/chat ID целей замораживаются. Повтор события не переопределяет
+  inbox и не повторяет accepted. Другое сообщение того же диалога решается заново.
+- FR-8: Telegram retries независимы по target: 0/1/5/15 минут/1ч/6ч, максимум
+  6 автоматических попыток за 24ч; pre-send claim списывает ordinal и хранит
+  first_attempt/deadline/not_before. Lease expiry не возвращает budget; ordinal
+  intervals1/4/10/45/300мин исключают overdue burst (ADR-002). 429 — lower bound. Permanent
+  400/401/403 либо исчерпание → blocked, сохранить для ручной сверки. Один успешный
+  target не повторять из-за другого. Manual retry blocked-строки: одна audited idempotent попытка после cooldown,
+  даже после auto deadline; не сбрасывать auto history, без reroute.
+- FR-9: очередь/attempts/next_due и leases переживают restart. При config mismatch
+  с frozen bot/chat — blocked без отправки в новую цель. Pending/blocked не
+  удаляются по TTL. Явное audited closed_unconfirmed освобождает capacity без
+  ложного accepted; siblings/dedup сохраняются. Terminal tombstones30суток;
+  дубли старше retention могут снова восприниматься новыми.
+- FR-10: SQLite на постоянном томе с versioned schema, WAL/synchronous=FULL;
+  ingress 204 только после COMMIT. Queue/db failure или capacity → 503 + внешнее
+  наблюдение, без ложного ACK. Лимит активных событий 10 000, warning с 80%,
+  critical с 90% и на любой enqueue failure. Это граница, не гарантия upstream retry.
+- FR-11: выпуск хабом на VPS поддержки с двумя готовыми целями и paused worker.
+  Backup/restore репетировать; cadence/max-age/целевой RPO задать до выпуска,
+  фактический gap/RPO фиксировать при инциденте; после restore worker paused до сверки неоднозначных
+  доставок **и отсутствующих post-snapshot событий**. Сохранить liveDB/cutoff,
+  проверить metadata source; нет источника — явный RPO/gap и решение оператора. Откат только queue-compatible, том/очередь не удалять. Не возвращать
+  старый синхронный/unfiltered relay при наличии принятых задач.
+- FR-12: секреты Clipmkr остаются на VPS поддержки, профиль Суфлёра передаётся age.
+  Не менять inbox/права операторов/переписку. Наблюдение ingress failures/blocked/
+  oldest pending и runbook ручного retry обязательны; отказ очереди/Telegram
+  виден через независимое наблюдение хаба, не только через ту же цепочку.
 
 ## Non-functional requirements
 
-- NFR-1: HMAC-SHA256/constant-time до JSON parse; тело и ответ API ограничены 1 MiB;
-  один lookup 1.5 с + одна Telegram-попытка 2 с на доставку, в бюджете обработчика
-  5 с и подтверждённого webhook.timeout. Telegram-запрос redirect:error.
-- NFR-2: максимум 4 одновременных обработчика, превышение → 503 без очереди;
-  освобождение слота в finally. Начальный бюджет router 96 MiB/0.25 CPU/pids 64,
-  read_only/nonroot/cap_drop ALL, только сеть helpdesk, без наружных портов.
-- NFR-3: логи event/reason/product и счётчики; никаких Basic headers, bot-token URL,
-  API bodies и приватных env в ошибках. Локальные тесты полностью подменяют API/Telegram.
+- NFR-1: HMAC-SHA256/constant-time до JSON; inbound/API bodies ≤1 MiB;
+  enqueue timeout ≤2с в HTTP-бюджете 5с. Worker lookup 1.5с/Telegram 2с,
+  HTTPS без redirect, SQL-транзакция не удерживается во время HTTP.
+- NFR-2: ≤4 конкурентных ingress/worker operations, один владелец schema migration;
+  транзакционные lease claim с attempt/fencing version. Router read_only,
+  выделенный RW data volume, nonroot, cap_drop ALL. Начальный бюджет 128 MiB/
+  0.25 CPU/pids64 проверяется на хабе; health отдельно от queue readiness.
+- NFR-3: SQLite/schema/WAL/SHM/backup закрыты для UID сервиса: каталог 0700, файлы
+  0600, umask077. Токены только private env, не SQLite. Реальные тесты используют
+  временную БД и fake API/Telegram, включая crash/restart и failure injection.
+- NFR-4: применение не заявляет гарантии до durable enqueue, при потере диска/VPS,
+  permanent Telegram failure или timeout ambiguity. Exactly-once невозможно
+  гарантировать локальным unique: внешний успех перед crash может дублироваться.
 
-## Границы и release inputs
+## Release inputs
 
-Общий router держит оба токена: увеличенный blast radius и общая точка отказа
-приняты как явный архитектурный trade-off плана, не как доказанная готовность.
-Нужны bot token/chat ID, service API pair, ресурсный запас и выполнение хабом.
-Новую сервисную роль при необходимости создавать отдельно, права Admin не менять.
-Очередь/дедупликация и диалог с оператором в Telegram не входят в change.
-Тестовые сообщения в реальные чаты этим планом не разрешены: проверка доставки
-через отдельно согласованное событие либо обычное обращение владельца.
+Нужны bot/chat обоих продуктов, service API pair, Node/SQLite capability и том,
+доступ/мониторинг хаба. Тестовые сообщения в реальные чаты текущим планом не
+разрешены. Доставка подтверждается отдельно согласованным событием либо обычным
+обращением владельца. Текущий deliverable — новый план, не runtime изменение.

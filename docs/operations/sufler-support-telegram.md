@@ -14,23 +14,18 @@ TELEGRAM_SUPPORT_CHAT_ID=
 если неизвестен, после подключения проверять метаданные только этого нового
 бота. Токен не передавать в чат или Git. Telegram-бот Clipmkr не переиспользуется.
 
-## Принятый план подключения
+## Обновлённый план подключения
 
-Использовать **один router и одну действующую подписку** Libredesk. Отдельные
-боты/чаты продуктов, один авторитетный lookup и максимум один выбранный send на
-HTTP-доставку. В проверенном webhook нет inbox_id; он определяется по
-conversation UUID через read-only API. При ошибке отправки другому боту нет.
+Один router/одна подписка, durable SQLite enqueue перед204, дедупликация по
+message UUID. Resolver повторяется сразу и через1/5/15мин. Known inbox получает
+нормальное уведомление своим ботом; final unresolved — обоим ботам с пометкой
+«Новое обращение, продукт определить не удалось», reference и ссылкой.
+Никакого текста обращения/PII в Telegram. У каждой цели независимое состояние,
+поэтому успех одного бота не повторяется из-за сбоя второго. Очередь переживает
+рестарт, blocked сохраняется для ручного восстановления; внешний exactly-once
+не обещается. Ошибки до durable COMMIT требуют независимого наблюдения хаба.
 
-Вариант двух независимых relay отклонён после QCSD: они могут получить разные
-inbox одного диалога при переносе и уведомить оба продукта одной доставкой.
-Первым выпускается фильтр Clipmkr; затем в тот же router добавляется Суфлёр.
-Новая глобальная webhook-подписка не создаётся. Runtime пока не изменён.
-
-Полный согласованный [feature-ADR план](../../features/telegram-inbox-routing/README.md),
-[OpenSpec change](../../openspec/changes/telegram-inbox-routing/proposal.md) и
-[инструкция хаба](telegram-inbox-routing-hub-runbook.md).
-
-Реализация принадлежит репозиторию Clipmkr и VPS поддержки. Нужны новый bot/chat,
-минимальные сервисные API credentials и выполнение хабом. Изменение требует
-K1/K2 в checkout Clipmkr, локальных тестов и независимого implementation QE.
-Тестовые сообщения текущим планом не отправляются, доставка остаётся непроверенной.
+[Feature-ADR/OpenSpec план](../../features/telegram-inbox-routing/README.md) и
+[инструкция хаба](telegram-inbox-routing-hub-runbook.md). Runtime пока не изменён.
+Реализация требует K1/K2 в checkout Clipmkr, SQLite/crash/dedup tests, QE/fleet,
+готовых bot/chat/API credentials и queue-aware cutover с paused worker.

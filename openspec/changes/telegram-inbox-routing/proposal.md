@@ -1,23 +1,24 @@
 ## Why
 
-Глобальная подписка message.created текущего Libredesk доставляет события обоих
-продуктов. Relay Clipmkr не определяет inbox и может уведомлять о чужом продукте.
-Нужны отдельный бот Суфлёра и доказуемый выбор одной цели на доставку.
+Глобальный message.created не содержит inbox, а sender не повторяет non-2xx.
+Синхронный router с отказом при lookup/Telegram error может потерять уведомление.
+Владелец одобрил очередь, повторы и marked fallback обоим ботам.
 
 ## What Changes
 
-- Один router/одна подписка, разные bot/chat, одна классификация на доставку.
-- Авторитетное определение inbox через read-only conversation API после HMAC.
-- Точное сравнение с configured inbox; ошибки и неизвестные значения без fallback.
-- Проверки матрицы маршрутизации, безопасный переход Clipmkr→Суфлёр и откат.
+- Один router/одна подписка, durable SQLite enqueue до ACK и dedup message UUID.
+- Resolver retries 0/1/5/15 минут; normal своей цели либо marked fallback обеим.
+- Frozen event decision и независимые durable retries каждой цели Telegram.
+- Crash recovery, retained blocked, backup/paused restore, queue-safe rollback.
+- Метрики и независимое наблюдение хаба, без обещания внешнего exactly-once.
 
-Это change-план. Runtime, webhook и сервисные роли в текущем запросе не меняются.
+Это пересмотр плана. Runtime и webhook в этом запросе не меняются.
 
 ## Capabilities
 
 ### New Capabilities
 
-- `support-telegram-inbox-routing`: раздельные Telegram-уведомления по разрешённому inbox.
+- `support-telegram-inbox-routing`: durable уведомления с inbox routing и escalation.
 
 ### Modified Capabilities
 
@@ -25,7 +26,7 @@ None. Чат, почта, платежи и история остаются за
 
 ## Impact
 
-Реализация принадлежит Clipmkr и VPS поддержки. Текущий репозиторий Суфлёра
-хранит master-plan, ADR, контроль OpenSpec и runbook хаба. Не требуется новая
-БД, runtime в web/worker или CI GitHub. Нужны выделенные bot/chat Суфлёра и
-read-only API key/secret на VPS поддержки.
+Реализация в Clipmkr/VPS поддержки, около12files, новый persistent relay volume,
+SQLite и worker lifecycle. В Суфлёре master-plan/ADR/OpenSpec/runbook. Tier L.
+Нужны два bot/chat, minimal service API pair, Node/SQLite capability и независимый
+monitoring хаба. Не требуется новая серверная БД или CI GitHub.

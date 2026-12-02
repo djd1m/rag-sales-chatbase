@@ -4,17 +4,17 @@ import { resolve } from 'node:path';
 import { createElement } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { describe, expect, it } from 'vitest';
-import source from '../docs/legal/2026-12-02.0/source-paragraphs.json';
-import replacements from '../docs/legal/2026-12-02.0/approved-replacements.json';
+import source from '../docs/legal/2026-12-02.1/source-paragraphs.json';
+import replacements from '../docs/legal/2026-12-02.1/approved-replacements.json';
 import edition from '../apps/web/src/lib/trust-legal-documents.json';
-import { readPreparedTrustDocument, readPreparedTrustMetadata } from '../apps/web/src/lib/trust-legal-imported';
+import { readImportedTrustDocument, readImportedTrustMetadata } from '../apps/web/src/lib/trust-legal-imported';
 import { readTrustDocument } from '../apps/web/src/lib/trust-legal-catalog';
 import { TrustLegalDocument } from '../apps/web/src/app/legal/TrustLegalDocument';
 
 const cases = [
-  { kind: 'offer', paragraphs: 74, headings: 14, listItems: 5, lists: 1, edits: 3,
+  { kind: 'offer', paragraphs: 74, headings: 14, listItems: 5, lists: 1, edits: 4,
     originalSha: 'eecc20197269ec3066b6f8a14768afa1bc1a1a843ef7af54f4027c5965d683cf' },
-  { kind: 'privacy', paragraphs: 85, headings: 12, listItems: 22, lists: 4, edits: 4,
+  { kind: 'privacy', paragraphs: 85, headings: 12, listItems: 22, lists: 4, edits: 5,
     originalSha: 'b310aefa05511e1864158c42da5befdf7f64863ac1cf018a5f3e1d3e91f8188a' },
 ] as const;
 
@@ -33,19 +33,19 @@ function blocks(markup: string): string[] {
   return [...markup.matchAll(/<(h1|h2|p|li)\b[^>]*>([\s\S]*?)<\/\1>/g)].map(match => textContent(match[2]!));
 }
 
-function renderPrepared(kind: 'offer' | 'privacy'): string {
-  const metadata = readPreparedTrustMetadata(kind);
+function renderImported(kind: 'offer' | 'privacy'): string {
+  const metadata = readImportedTrustMetadata(kind);
   return renderToStaticMarkup(createElement(TrustLegalDocument, {
-    kind, document: readPreparedTrustDocument(kind), ...metadata,
+    kind, document: readImportedTrustDocument(kind), ...metadata,
     publicationDate: metadata.publicationDate ?? undefined,
   }));
 }
 
-describe('supplied legal documents: text fidelity and inactive edition', () => {
-  it('records all 159 original paragraphs and exactly seven approved edits', () => {
+describe('supplied legal documents: text fidelity and approved edition', () => {
+  it('records all 159 original paragraphs and exactly nine approved edits', () => {
     expect(source.offer.paragraphs.length + source.privacy.paragraphs.length).toBe(159);
-    expect(replacements).toHaveLength(7);
-    expect(new Set(replacements.map(edit => `${edit.document}:${edit.index}`)).size).toBe(7);
+    expect(replacements).toHaveLength(9);
+    expect(new Set(replacements.map(edit => `${edit.document}:${edit.index}`)).size).toBe(9);
     expect(replacements.every(edit => ['offer', 'privacy'].includes(edit.document) && edit.reason.length > 0)).toBe(true);
   });
 
@@ -83,7 +83,7 @@ describe('supplied legal documents: text fidelity and inactive edition', () => {
     });
 
     it(`${kind}: SSR displays the complete supplied document in order with semantic lists and usable links`, () => {
-      const markup = renderPrepared(kind);
+      const markup = renderImported(kind);
       const header = markup.match(/<article\b[^>]*>[\s\S]*?<header\b[^>]*>([\s\S]*?)<\/header>/)?.[1];
       expect(header).toBeDefined();
       const paragraphs = edition.documents[kind].paragraphs;
@@ -113,24 +113,39 @@ describe('supplied legal documents: text fidelity and inactive edition', () => {
     });
   }
 
-  it('keeps the prepared edition inactive and does not replace the currently accepted offer or privacy policy', () => {
-    expect(edition.effectiveAt).toBeNull();
-    expect(edition.publishedAt).toBeNull();
+  it('activates the approved offer and privacy edition with the actual publication date, preserving the source revision date', () => {
+    expect(edition.version).toBe('2026-12-02.1');
+    expect(edition.effectiveAt).toBe('2026-12-02');
+    expect(edition.publishedAt).toBe('2026-12-02');
+    expect(edition.sourceRevisionDate).toBe('2026-12-01');
     for (const { kind } of cases) {
       const accepted = readTrustDocument(kind);
-      expect(accepted.version).toBe('2026-11-25.1');
-      expect(accepted.effectiveAt).toBe('2026-11-25');
-      expect(readPreparedTrustDocument(kind).effectiveAt).toBeNull();
-      expect(readPreparedTrustDocument(kind).version).not.toBe(accepted.version);
-      const prepared = renderPrepared(kind);
-      expect(prepared).toContain('Подготовленная редакция. Дата вступления в силу ещё не утверждена.');
-      expect(prepared).not.toContain('<dt>Действует с</dt>');
-      expect(prepared).not.toContain('<dt>Опубликовано</dt>');
-      expect(readTrustDocument(kind)).toEqual(accepted);
+      expect(accepted.version).toBe('2026-12-02.1');
+      expect(accepted.effectiveAt).toBe('2026-12-02');
+      expect(accepted).toEqual(readImportedTrustDocument(kind));
+      expect(edition.documents[kind].paragraphs[2]?.text).toBe('Дата публикации: 2 декабря 2026 г.');
+      expect(edition.documents[kind].paragraphs[3]?.text).toBe('Редакция от 1 декабря 2026 г.');
+      const imported = renderImported(kind);
+      expect(imported).not.toContain('Подготовленная редакция.');
+      expect(imported).toContain('<dt>Действует с</dt><dd><time dateTime="2026-12-02">');
+      expect(imported).toContain('<dt>Опубликовано</dt><dd><time dateTime="2026-12-02">');
       const active = renderToStaticMarkup(createElement(TrustLegalDocument, { kind }));
-      expect(active).toContain('Редакция 2026-11-25.1');
+      expect(active).toContain('Редакция 2026-12-02.1');
       expect(active).not.toContain('Подготовленная редакция.');
-      expect(active).not.toContain(`/legal/${edition.version}/`);
+      expect(active).toContain('Дата публикации: 2 декабря 2026 г.');
+    }
+  });
+
+  it('leaves signup terms and consent digests and all other document versions unchanged', () => {
+    const unchangedDigests = {
+      terms: 'e6d614e251fb8ff9d3525a2172418524734232596d60c8303c119c5202905219',
+      consent: 'd1d0c5c3a5667c05c9e8beffea173449c2f17c4cff58082403bab42e2cb5aeb7',
+    };
+    for (const kind of ['terms', 'consent', 'cookies', 'widget-notice'] as const) {
+      const document = readTrustDocument(kind);
+      expect(document.version).toBe('2026-11-25.1');
+      expect(document.effectiveAt).toBe('2026-11-25');
+      if (kind === 'terms' || kind === 'consent') expect(document.digest).toBe(unchangedDigests[kind]);
     }
   });
 

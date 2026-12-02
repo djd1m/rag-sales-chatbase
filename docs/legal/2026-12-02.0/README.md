@@ -1,10 +1,10 @@
 # Подготовленные документы Суфлёра
 
-Статус: тексты и оформление подготовлены, дата вступления в силу не назначена.
-На production действует редакция 2026-11-25.1 с обновлённым интерфейсом.
+Архив подготовленной редакции до согласования даты.
+Актуальная утверждённая редакция: [2026-12-02.1](../2026-12-02.1/README.md).
 
-- [Оферта](offer.md) · [DOCX](../../../apps/web/public/legal/2026-12-02.0/sufler-offer.docx)
-- [Политика](privacy.md) · [DOCX](../../../apps/web/public/legal/2026-12-02.0/sufler-privacy.docx)
+- [Оферта](offer.md) · [DOCX](sufler-offer.docx)
+- [Политика](privacy.md) · [DOCX](sufler-privacy.docx)
 - [Все 7 точечных замен и основания](approved-replacements.json)
 - [Исходные 159 абзацев и SHA256](source-paragraphs.json)
 - [Скриншоты, печатные PDF и результаты браузерной проверки](preview/README.md)

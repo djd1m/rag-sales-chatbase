@@ -108,11 +108,11 @@ it('the published edition identifies the exact document accepted by signup or ch
   // An intentional revision adds a new edition. Old digests remain attributable.
   const edition = {
     terms: 'e6d614e251fb8ff9d3525a2172418524734232596d60c8303c119c5202905219',
-    offer: '4342640704aea1d39b37bb25d8ecfad6f9a826abb507d8d9499202fb34f4feef',
+    offer: '2a2f425d97458aec58ac2dc92cc6964468a4bb63fd67f4b86d1fe9f4a9ae119d',
     consent: 'd1d0c5c3a5667c05c9e8beffea173449c2f17c4cff58082403bab42e2cb5aeb7'
   };
   for (const kind of ['terms', 'offer', 'consent'] as const) {
     const doc = readTrustDocument(kind);
-    expect([doc.version, doc.digest]).toEqual(['2026-11-25.1', edition[kind]]);
+    expect([doc.version, doc.digest]).toEqual([kind === 'offer' ? '2026-12-02.1' : '2026-11-25.1', edition[kind]]);
   }
 });

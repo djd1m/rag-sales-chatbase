@@ -5,8 +5,8 @@ export type ImportedLegalKind = 'offer' | 'privacy';
 type Block = { type: 'paragraph'; text: string } | { type: 'list'; items: string[] };
 type Section = { heading: string; paragraphs: string[]; blocks: Block[] };
 
-/** The prepared edition remains separate from the documents accepted at checkout. */
-export function readPreparedTrustDocument(kind: ImportedLegalKind) {
+/** Read a versioned edition imported from the supplied DOCX files. */
+export function readImportedTrustDocument(kind: ImportedLegalKind) {
   const source = edition.documents[kind];
   const sections: Section[] = [];
   for (const paragraph of source.paragraphs.slice(4)) {
@@ -29,7 +29,7 @@ export function readPreparedTrustDocument(kind: ImportedLegalKind) {
   return { ...document, digest: createHash('sha256').update(JSON.stringify(document)).digest('hex') };
 }
 
-export function readPreparedTrustMetadata(kind: ImportedLegalKind) {
+export function readImportedTrustMetadata(kind: ImportedLegalKind) {
   const download = edition.documents[kind].download;
   return { sourceRevisionDate: edition.sourceRevisionDate, publicationDate: edition.publishedAt as string | null,
     download: { href: download.href, filename: download.filename,

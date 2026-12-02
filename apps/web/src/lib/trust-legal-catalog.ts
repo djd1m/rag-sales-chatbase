@@ -1,4 +1,5 @@
 import { createHash } from 'node:crypto';
+import { readImportedTrustDocument } from './trust-legal-imported';
 
 export type TrustDocumentKind = 'terms' | 'offer' | 'privacy' | 'consent' | 'cookies' | 'widget-notice';
 type Section = { heading: string; paragraphs: readonly string[] };
@@ -92,6 +93,11 @@ const content = {
 } as const;
 
 export function readTrustDocument(kind: TrustDocumentKind) {
+  if (kind === 'offer' || kind === 'privacy') {
+    const document = readImportedTrustDocument(kind);
+    if (!document.effectiveAt) throw new Error('Legal edition requires an approved effective date');
+    return { ...document, effectiveAt: document.effectiveAt };
+  }
   const [title, sections] = content[kind];
   const document = { kind, path: kind === 'widget-notice' ? '/legal/privacy' : '/legal/' + kind,
     version: '2026-11-25.1', effectiveAt: '2026-11-25', title,
@@ -101,7 +107,7 @@ export function readTrustDocument(kind: TrustDocumentKind) {
 
 export function listTrustDocumentLinks() {
   return (['terms','offer','privacy','consent','cookies'] as const).map(kind => {
-    const { title, path, version } = readTrustDocument(kind);
-    return { kind, title, path, version };
+    const { path, version } = readTrustDocument(kind);
+    return { kind, title: content[kind][0], path, version };
   });
 }

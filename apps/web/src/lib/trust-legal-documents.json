@@ -1,9 +1,9 @@
 {
-  "version": "2026-12-02.0",
+  "version": "2026-12-02.1",
   "sourceRevisionDate": "2026-12-01",
   "preparedAt": "2026-12-02",
-  "publishedAt": null,
-  "effectiveAt": null,
+  "publishedAt": "2026-12-02",
+  "effectiveAt": "2026-12-02",
   "documents": {
     "offer": {
       "paragraphs": [
@@ -18,7 +18,7 @@
           "list": false
         },
         {
-          "text": "Дата публикации: 1 декабря 2026 г.",
+          "text": "Дата публикации: 2 декабря 2026 г.",
           "style": null,
           "list": false
         },
@@ -379,10 +379,10 @@
         }
       ],
       "download": {
-        "href": "/legal/2026-12-02.0/sufler-offer.docx",
+        "href": "/legal/2026-12-02.1/sufler-offer.docx",
         "filename": "sufler-offer.docx",
-        "sizeBytes": 14928,
-        "sha256": "c9c9b4c96c18ce7c187ab5d9e5647e5b2bd1443518fcfb0b423bf1f8842d123f"
+        "sizeBytes": 14929,
+        "sha256": "f1086b51bd5c143e0e3699b9da27e84b19eb8a0809c08aec03d74eba85d31f3a"
       }
     },
     "privacy": {
@@ -398,7 +398,7 @@
           "list": false
         },
         {
-          "text": "Дата публикации: 1 декабря 2026 г.",
+          "text": "Дата публикации: 2 декабря 2026 г.",
           "style": null,
           "list": false
         },
@@ -814,10 +814,10 @@
         }
       ],
       "download": {
-        "href": "/legal/2026-12-02.0/sufler-privacy.docx",
+        "href": "/legal/2026-12-02.1/sufler-privacy.docx",
         "filename": "sufler-privacy.docx",
-        "sizeBytes": 15477,
-        "sha256": "9d11e05d0dc5fdb1232bd278f09aeb67bb0bb60928bc735abfeb2d9b91a1a6e4"
+        "sizeBytes": 15478,
+        "sha256": "1922fb9646b6f3bcfa64833afc1b4dccb6d171be2cc9798ec836e5e22d50464a"
       }
     }
   }

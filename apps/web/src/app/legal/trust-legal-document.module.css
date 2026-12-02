@@ -17,6 +17,7 @@
   letter-spacing: -.025em;
 }
 .edition { margin: 0 0 var(--space-4); color: var(--muted); font-size: .9375rem; }
+.fullTitle { margin: 0 0 var(--space-6); font-size: .875rem; line-height: 1.65; color: var(--muted); }
 .metadata { display: flex; flex-wrap: wrap; gap: var(--space-4) var(--space-8); margin: 0; font-size: .875rem; }
 .metadata dt { color: var(--muted); }
 .metadata dd { margin: var(--space-1) 0 0; }
@@ -94,7 +95,7 @@
   .article { max-width: none; margin: 0; }
   .documentHeader { padding-bottom: 1.5rem; }
   .documentHeader h1 { font-size: 22pt; }
-  .edition, .metadata dt { color: CanvasText; }
+  .edition, .fullTitle, .metadata dt { color: CanvasText; }
   .body { font-size: 11pt; line-height: 1.5; }
   .body h2 { font-size: 14pt; break-after: avoid; }
   .body section + section { margin-top: 1.5rem; }

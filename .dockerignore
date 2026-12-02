@@ -74,3 +74,6 @@ architecture
 openspec
 **/.fa-state
 !docs/canon.md
+# Provenance fixtures used by the legal document fidelity tests.
+!docs/legal/2026-12-02.0/source-paragraphs.json
+!docs/legal/2026-12-02.0/approved-replacements.json

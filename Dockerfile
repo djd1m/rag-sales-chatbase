@@ -35,6 +35,7 @@ COPY --from=build /app/node_modules ./node_modules
 COPY --from=build /app/package.json ./package.json
 COPY --from=build /app/apps/web/.next ./apps/web/.next
 COPY --from=build /app/apps/web/package.json ./apps/web/package.json
+COPY --from=build /app/apps/web/public ./apps/web/public
 # бандл виджета и его манифест: без них код установки честно говорит «виджет ещё не собран», а /w/widget.*.js — 404
 COPY --from=build /app/apps/web/widget-bundle ./apps/web/widget-bundle
 COPY --from=build /app/packages ./packages

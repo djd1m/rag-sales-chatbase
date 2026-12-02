@@ -13,6 +13,8 @@ type LegalSection = {
 
 type TrustLegalDocumentProps = {
   kind: TrustDocumentKind;
+  displayTitle?: string;
+  document?: { title: string; version: string; effectiveAt: string | null; sections: readonly LegalSection[]; preamble?: readonly string[] };
   download?: { href: string; filename: string; sizeLabel?: string };
   sourceRevisionDate?: string;
   publicationDate?: string;
@@ -24,6 +26,15 @@ function DocumentDate({ value }: { value: string }) {
   return <time dateTime={value}>{dateFormatter.format(new Date(value))}</time>;
 }
 
+function LegalText({ text }: { text: string }) {
+  return <>{text.split(/(https?:\/\/[^\s]+|[\w.+-]+@[\w.-]+\.[a-zA-Z]{2,})/g).map((part, index) => {
+    if (!/^(https?:\/\/|[\w.+-]+@)/.test(part)) return part;
+    const address = part.replace(/[.,;:!?)]*$/, '');
+    const href = address.includes('://') ? address : 'mailto:' + address;
+    return <span key={index}><a href={href}>{address}</a>{part.slice(address.length)}</span>;
+  })}</>;
+}
+
 function Contents({ sections }: { sections: readonly LegalSection[] }) {
   return <ol className={styles.contentsList}>
     {sections.map((section, index) => <li key={`${index}-${section.heading}`}>
@@ -32,8 +43,8 @@ function Contents({ sections }: { sections: readonly LegalSection[] }) {
   </ol>;
 }
 
-export function TrustLegalDocument({ kind, download, sourceRevisionDate, publicationDate }: TrustLegalDocumentProps) {
-  const document = readTrustDocument(kind);
+export function TrustLegalDocument({ kind, displayTitle, document: suppliedDocument, download, sourceRevisionDate, publicationDate }: TrustLegalDocumentProps) {
+  const document = suppliedDocument ?? readTrustDocument(kind);
   const sections: readonly LegalSection[] = document.sections;
   const otherDocuments = listTrustDocumentLinks().filter(item => item.kind !== kind);
 
@@ -53,7 +64,8 @@ export function TrustLegalDocument({ kind, download, sourceRevisionDate, publica
 
       <article className={styles.article} aria-labelledby="document-title">
         <header className={styles.documentHeader}>
-          <h1 id="document-title" tabIndex={-1}>{document.title}</h1>
+          <h1 id="document-title" tabIndex={-1}>{displayTitle ?? document.title}</h1>
+          {displayTitle && <p className={styles.fullTitle}>{document.title}</p>}
           <p className={styles.edition}>Редакция {document.version}</p>
           <dl className={styles.metadata}>
             {sourceRevisionDate && <div>
@@ -64,11 +76,13 @@ export function TrustLegalDocument({ kind, download, sourceRevisionDate, publica
               <dt>Опубликовано</dt>
               <dd><DocumentDate value={publicationDate} /></dd>
             </div>}
-            <div>
+            {document.effectiveAt && <div>
               <dt>Действует с</dt>
               <dd><DocumentDate value={document.effectiveAt} /></dd>
-            </div>
+            </div>}
           </dl>
+          {!document.effectiveAt && <p className="notice" role="note">Подготовленная редакция. Дата вступления в силу ещё не утверждена.</p>}
+          {'preamble' in document && document.preamble?.map((text, index) => <p className={styles.edition} key={index}><LegalText text={text} /></p>)}
           <div className={styles.actions}>
             {download && <a className="button secondary" href={download.href} download={download.filename}>
               Скачать DOCX{download.sizeLabel && <span className={styles.fileSize}> · {download.sizeLabel}</span>}
@@ -89,9 +103,9 @@ export function TrustLegalDocument({ kind, download, sourceRevisionDate, publica
             <h2 id={`section-${sectionIndex + 1}`} tabIndex={-1}>{section.heading}</h2>
             {section.blocks
               ? section.blocks.map((block, blockIndex) => block.type === 'list'
-                ? <ul key={blockIndex}>{block.items.map((item, itemIndex) => <li key={itemIndex}>{item}</li>)}</ul>
-                : <p key={blockIndex}>{block.text}</p>)
-              : section.paragraphs.map((paragraph, paragraphIndex) => <p key={paragraphIndex}>{paragraph}</p>)}
+                ? <ul key={blockIndex}>{block.items.map((item, itemIndex) => <li key={itemIndex}><LegalText text={item} /></li>)}</ul>
+                : <p key={blockIndex}><LegalText text={block.text} /></p>)
+              : section.paragraphs.map((paragraph, paragraphIndex) => <p key={paragraphIndex}><LegalText text={paragraph} /></p>)}
           </section>)}
         </div>
 

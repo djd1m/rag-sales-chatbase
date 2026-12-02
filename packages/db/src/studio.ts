@@ -136,7 +136,9 @@ export interface StudioCabinet {
 // принятой передачи — cohort = null («данных ещё нет», не 0 %).
 export async function readStudioCabinet(pool: Pool, accountId: string): Promise<StudioCabinet | null> {
   if (!isUuid(accountId)) return null;
-  const account = (await pool.query<{ plan: string }>(`SELECT plan FROM account WHERE id = $1 AND status = 'active'`, [accountId])).rows[0];
+  const account = (await pool.query<{ plan: string }>(`
+    SELECT CASE WHEN plan_source = 'payment' AND plan_paid_until <= statement_timestamp() THEN 'free' ELSE plan END AS plan
+    FROM account WHERE id = $1 AND status = 'active'`, [accountId])).rows[0];
   if (!account) return null;
   const code = (await pool.query<{ code: string }>(`SELECT code FROM partner_code WHERE owner_account_id = $1 ORDER BY created_at, code LIMIT 1`,
     [accountId])).rows[0] ?? null;

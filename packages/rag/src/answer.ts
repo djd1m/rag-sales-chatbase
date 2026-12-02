@@ -33,7 +33,7 @@ export interface AnswerDeps {
   client: Pick<OpenRouter, 'complete' | 'embed'>;
   models: { answerModel: string; embedModel: string; answerProvider?: 'openrouter' | 'deepseek'; embedProvider?: 'openrouter' | 'cloudru' };
   spend: SpendRecorder;
-  // Списание квоты вопроса (виджет — 5 scope, предпросмотр — 2; строит вызывающий из ceilings.ts).
+  // Списание месячного лимита или купленного вопроса вместе с техническими пределами.
   chargeQuota: () => Promise<ChargeDecision>;
   // Поиск ВНУТРИ бота — searchChunks (packages/db/src/chunks.ts, A-N6-028).
   search: (botId: string, embedding: number[]) => Promise<SearchHit[]>;
@@ -145,7 +145,9 @@ export async function answerQuestion(deps: AnswerDeps, bot: AnswerBot, mode: Ans
   }
   if (embedded.status === 'refused') {
     await deps.logQuestion({ botId: bot.id, outcome: 'refused_limit', text: null, citedChunkIds: [] });
-    return { status: 'refused', reason: 'limit', scope: embedded.scope, message: withContact(LIMIT_MESSAGE, contact), contact };
+    const message = embedded.scope === 'paid_answer_credits' ? 'Пакет вопросов этого помощника исчерпан.'
+      : embedded.scope === 'bot_month_answers' ? 'Лимит вопросов на этот месяц исчерпан.' : LIMIT_MESSAGE;
+    return { status: 'refused', reason: 'limit', scope: embedded.scope, message: withContact(message, contact), contact };
   }
 
   // 2. Поиск внутри бота; порог ДО модели.

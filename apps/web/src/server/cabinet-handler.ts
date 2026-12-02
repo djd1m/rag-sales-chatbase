@@ -248,6 +248,7 @@ export function createSourceDeleteHandler(deps: CabinetDependencies) {
 }
 
 const SCOPE_TEXT: Readonly<Record<string, string>> = {
+  paid_answer_credits: 'вопросов в пакете аккаунта',
   bot_day_answers: 'ответов бота в сутки', bot_month_answers: 'ответов бота в месяц', global_answers: 'ответов сервиса в сутки',
 };
 // POST /api/bots/{bot_id}/ask — тестовый чат владельца (FR-BOT-001: «тот же чат, что у посетителя, с развёрнутыми

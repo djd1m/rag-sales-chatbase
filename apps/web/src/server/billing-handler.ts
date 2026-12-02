@@ -57,12 +57,12 @@ const providerName = (provider: PaymentProvider): PaymentProviderName => {
   throw new Error('Неизвестный платёжный провайдер: платёж не записывается');
 };
 
-// POST /api/checkout { plan, idempotency_key } → 201 { intent_id, redirect_url } — форма оплаты ЮKassa.
+// POST /api/checkout подтверждает версию оферты и условия пакета и открывает форму оплаты ЮKassa.
 export function createCheckoutHandler(deps: BillingDependencies) {
   return (request: Request) => run(deps, 'оформление', async () => {
     const entry = await guardMutation(request, deps, unauthorized);
     if (entry instanceof Response) return entry;
-    const input = await body(request, ['plan', 'idempotency_key', 'offer_version']);
+    const input = await body(request, ['plan', 'idempotency_key', 'offer_version', 'purchase_terms_version']);
     if (input instanceof Response) return input;
     // Строгое равенство (ADR-004): 'NOBADGE', ' nobadge', 'free' — не платный план.
     if (!isPaidPlan(input.plan)) return fail(422, 'invalid_plan', 'Выберите план «Без бейджа» или «Студия»');
@@ -78,6 +78,7 @@ export function createCheckoutHandler(deps: BillingDependencies) {
     const opening = {
       accountId: entry.accountId, plan, sessionHash: deps.tokenHash(readSessionCookie(request)!),
       serializePayment: provider.serializePayment, idempotencyKey: input.idempotency_key, offerVersion: input.offer_version, offer, fiscal: provider.fiscal ?? null,
+      purchaseTermsVersion: typeof input.purchase_terms_version === 'string' ? input.purchase_terms_version : undefined,
       shop: provider.shop ?? '', publicOrigin: deps.publicOrigin, description: `Суфлёр: план «${PLAN_TITLE[plan]}» на 30 дней`
     };
     const eligibility = await deps.createIntent({ ...opening, preflightOnly: true });
@@ -88,8 +89,11 @@ export function createCheckoutHandler(deps: BillingDependencies) {
       case 'unauthorized': return unauthorized();
       case 'email_verification_required': return fail(403, created.kind, 'Подтвердите текущую почту для получения чека');
       case 'offer_version_changed': return json({ error: { code: created.kind, message: 'Оферта обновилась. Ознакомьтесь с новой редакцией и подтвердите покупку.', version: offer.version } }, 409);
+      case 'purchase_terms_changed': return fail(409, created.kind, 'Условия пакета обновились. Перезагрузите страницу и проверьте цену и число вопросов');
       case 'fiscal_unavailable': return fail(409, created.kind, 'Настройка кассы для новых покупок ещё не завершена');
       case 'plan_conflict': return fail(409, created.kind, 'Активную Студию можно продлить только планом Студия');
+      case 'legacy_entitlement_active': return fail(409, created.kind, 'Дождитесь окончания действующего месячного плана или обратитесь в поддержку, чтобы перейти на пакет вопросов');
+      case 'bot_limit_conflict': return fail(409, created.kind, 'В аккаунте больше ботов, чем допускает выбранный пакет. Выберите подходящий пакет или удалите лишних ботов');
       case 'checkout_in_progress':
       case 'payment_reconciliation_required': return json({ error: { code: created.kind, message: 'Проверьте состояние предыдущей оплаты.', intent_id: created.intentId } }, 409);
       case 'conflict': return fail(409, 'idempotency_conflict', 'Этот ключ уже использован для другого плана');

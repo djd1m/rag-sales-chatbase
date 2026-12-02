@@ -8,6 +8,7 @@ export * from './index-jobs.js';
 export * from './pdf-sources.js';
 export * from './chunks.js';
 export * from './answers.js';
+export * from './answer-entitlements.js';
 export * from './previews.js';
 export * from './bots.js';
 export * from './sources.js';

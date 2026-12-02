@@ -4,6 +4,7 @@
 // ключом growth_event (type, dedup_key) в ОДНОМ операторе вместо advisory-lock донора; сутки — от now() БД (урок RV-01 N4).
 import { PAID_PLANS, readAccountPlan, type PaidPlan } from '@n6/rag';
 import type { Pool } from 'pg';
+import { revokePaidAnswerCreditsTx } from './answer-entitlements.js';
 import { isUuid } from './index-jobs.js';
 import { transaction } from './quota.js';
 
@@ -40,9 +41,12 @@ export function setPlanByOperator(pool: Pool, input: { email: string; plan: stri
     const account = (await tx.query<{ id: string; plan: string }>(`SELECT id, plan FROM account WHERE email = lower(btrim($1)) AND status = 'active' FOR NO KEY UPDATE`,
       [input.email])).rows[0];
     if (!account) return { kind: 'not_found' } as const;
+    const now = (await tx.query<{ now: Date }>('SELECT clock_timestamp() AS now')).rows[0]!.now;
+    await revokePaidAnswerCreditsTx(tx, account.id, now);
     // Снятие плана (free) стирает и оплаченный остаток: иначе следующая оплата продлила бы срок, снятый после возврата
     // (ревью фичи 14, находка 3). Назначение платного плана остаток не трогает — он не истекает, пока источник operator.
     await tx.query(`UPDATE account SET plan = $2, plan_source = CASE WHEN $2 = 'free' THEN 'none' ELSE 'operator' END,
+      answer_entitlement_mode = 'legacy_month',
       plan_paid_until = CASE WHEN $2 = 'free' THEN NULL ELSE plan_paid_until END WHERE id = $1`, [account.id, plan]);
     if (plan !== 'free') await tx.query(`UPDATE attribution SET status = 'converted' WHERE account_id = $1 AND status = 'pending'`, [account.id]);
     const before = readAccountPlan(account.plan);

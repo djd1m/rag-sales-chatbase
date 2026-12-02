@@ -25,12 +25,14 @@ export async function lockAccountBots(tx: PoolClient, accountId: string): Promis
   // FOR NO KEY UPDATE, а не FOR UPDATE (ревью фичи 15, находка 2): взаимоисключение CreateBot / ClaimPreview / приёма
   // приглашения сохраняется, а проверка внешних ключей (FOR KEY SHARE) — например, запись комиссии партнёра в транзакции
   // оплаты — этой строкой не блокируется, и цикла «оплата ↔ оплата» или «приём ↔ оплата» нет.
-  const account = (await tx.query<{ plan: unknown; status: unknown }>('SELECT plan, status FROM account WHERE id = $1 FOR NO KEY UPDATE', [accountId])).rows[0];
+  const account = (await tx.query<{ status: unknown }>('SELECT status FROM account WHERE id = $1 FOR NO KEY UPDATE', [accountId])).rows[0];
   if (!account || readAccountStatus(account.status) !== 'active') return null;
-  const plan = readAccountPlan(account.plan);
-  const count = (await tx.query<{ n: number }>(`SELECT count(*)::int AS n FROM bot
-    WHERE (account_id = $1 OR studio_account_id = $1) AND status <> 'deleted'`, [accountId])).rows[0]!.n;
-  return { plan, limit: BOTS_BY_PLAN[plan], count };
+  const slots = (await tx.query<{ plan: unknown; count: number }>(`
+    SELECT CASE WHEN a.plan_source = 'payment' AND a.plan_paid_until <= clock_timestamp() THEN 'free' ELSE a.plan END AS plan,
+      (SELECT count(*)::int FROM bot WHERE (account_id = a.id OR studio_account_id = a.id) AND status <> 'deleted') AS count
+    FROM account a WHERE a.id = $1`, [accountId])).rows[0]!;
+  const plan = readAccountPlan(slots.plan);
+  return { plan, limit: BOTS_BY_PLAN[plan], count: slots.count };
 }
 
 export type CreateBotResult =
@@ -59,7 +61,9 @@ export interface AccountBotList { plan: AccountPlan; limit: number; bots: BotLis
 // GET /api/bots и экран «Мои боты»: только свои активные боты. Неактивный аккаунт — null (как нет сессии).
 export async function listBots(pool: Pool, accountId: string): Promise<AccountBotList | null> {
   if (!isUuid(accountId)) return null;
-  const account = (await pool.query<{ plan: unknown; status: unknown }>('SELECT plan, status FROM account WHERE id = $1', [accountId])).rows[0];
+  const account = (await pool.query<{ plan: unknown; status: unknown }>(`
+    SELECT CASE WHEN plan_source = 'payment' AND plan_paid_until <= statement_timestamp() THEN 'free' ELSE plan END AS plan, status
+    FROM account WHERE id = $1`, [accountId])).rows[0];
   if (!account || readAccountStatus(account.status) !== 'active') return null;
   const plan = readAccountPlan(account.plan);
   const rows = (await pool.query<{ id: string; company_name: string; contact: string | null; sources: number; ready: number; failed: number; origins: number }>(
@@ -120,7 +124,9 @@ export async function readBotCabinet(pool: Pool, botId: string, accountId: strin
   const bot = (await pool.query<{ id: string; company_name: string; contact: string | null; greeting: string; public_key: string; plan: unknown;
     verified: boolean; verified_at: Date | null; month_used: number; public_slug: string | null; public_enabled: boolean; public_indexable: boolean;
     reset_at: Date | null; reset_reason: string | null; stub_visitors: number }>(
-    `SELECT b.id, b.company_name, b.contact, b.greeting, b.public_key, a.plan, b.answers_verified_at IS NOT NULL AS verified,
+    `SELECT b.id, b.company_name, b.contact, b.greeting, b.public_key,
+       CASE WHEN a.plan_source = 'payment' AND a.plan_paid_until <= statement_timestamp() THEN 'free' ELSE a.plan END AS plan,
+       b.answers_verified_at IS NOT NULL AS verified,
        b.answers_verified_at AS verified_at, b.public_slug, b.public_enabled, b.public_indexable, b.answers_verified_reset_at AS reset_at, b.answers_verified_reset_reason AS reset_reason,
        (SELECT count(DISTINCT q.visitor_session_id)::int FROM question_log q WHERE q.bot_id = b.id AND q.outcome = 'not_verified'
          AND q.visitor_session_id IS NOT NULL AND q.created_at > now() - make_interval(days => $3)) AS stub_visitors,

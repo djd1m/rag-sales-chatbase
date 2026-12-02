@@ -177,6 +177,7 @@ async function eraseAccountRowsTx(tx: PoolClient, accountId: string): Promise<bo
   await tx.query('DELETE FROM payment_intent WHERE account_id = $1', [accountId]);
   const account = (await tx.query<{ status: string }>('SELECT status FROM account WHERE id = $1 FOR NO KEY UPDATE', [accountId])).rows[0];
   if (account?.status !== 'erasing') return false;
+  await tx.query('DELETE FROM paid_answer_grant WHERE account_id = $1', [accountId]);
   await lockInvitesOfAccountTx(tx, accountId);
   const bots = (await tx.query<{ id: string }>('SELECT id FROM bot WHERE account_id = $1', [accountId])).rows.map((r) => r.id);
   const sessions = bots.length
@@ -266,7 +267,8 @@ async function finalizeErasureTx(tx: PoolClient, accountId: string, now: Date): 
         WHEN "group" LIKE 'seed-studio-%' THEN 'seed-studio-erased' ELSE 'seed-erased' END
     WHERE owner_account_id = $1`, [accountId]);
   await tx.query(`UPDATE account SET status = 'deleted', email_verified_at=NULL, email = 'deleted:' || id::text, password_hash = '', plan = 'free', plan_source = 'none',
-    plan_paid_until = NULL, partner_code_id = NULL, came_from = NULL, signup_ip_prefix = NULL, erase_attempted_at = NULL WHERE id = $1`, [accountId]);
+    answer_entitlement_mode = 'legacy_month', plan_paid_until = NULL, partner_code_id = NULL, came_from = NULL,
+    signup_ip_prefix = NULL, erase_attempted_at = NULL WHERE id = $1`, [accountId]);
   await tx.query(`INSERT INTO erasure_audit (account_id, event) VALUES ($1, 'erased')`, [accountId]);
   return { kind: 'erased' };
 }

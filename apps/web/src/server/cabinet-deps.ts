@@ -4,7 +4,7 @@
 import { randomBytes } from 'node:crypto';
 import { AddressRefused, checkAddress, systemResolver, type Resolver } from '@n6/rag/check-address';
 import { answerQuestion, type Ceilings, type OpenRouter, type SpendRecorder } from '@n6/rag';
-import { addAllowedOrigin, chargeAnswerQuota, createBot, createSiteSource, findJobByIdempotencyKey, listBots, loadOwnedAnswerBot, ownsBot, publishPublicPage,
+import { AnswerEntitlementUnavailableError, addAllowedOrigin, chargeAnswerQuota, createBot, createSiteSource, findJobByIdempotencyKey, listBots, loadOwnedAnswerBot, ownsBot, publishPublicPage,
   readBotPageTitles, readBotSummary, reindexSource, deleteSource, searchChunks, setAnswersVerified, updateBotSettings, type Pool } from '@n6/db';
 import type { CabinetDependencies } from './cabinet-handler';
 import { AddressRefusal } from './preview-handler';
@@ -48,15 +48,19 @@ export function createCabinetDependencies(w: CabinetWiring): CabinetDependencies
     answer: async (botId, accountId, request) => {
       const bot = await loadOwnedAnswerBot(pool, botId, accountId);
       if (!bot) return { status: 'not_found' };
-      return answerQuestion({
-        client: w.client, models: w.models, spend: w.spend, answerTimeoutMs: w.answerTimeoutMs,
-        // Квота владельца (A-N6-033): суточный и месячный предел бота по плану + общий суточный — ДО эмбеддинга.
-        chargeQuota: () => chargeAnswerQuota(pool, ceilings, { mode: 'owner', botId: bot.id, plan: bot.plan }),
-        search: (id, embedding) => searchChunks(pool, id, embedding),
-        // Вопросы владельца — не вопросы посетителей: в question_log (сводка «ответил / не знал», 152-ФЗ) не пишутся.
-        logQuestion: async () => {},
-        pageTitles: (id) => readBotPageTitles(pool, id),
-      }, bot, 'owner', request);
+      try {
+        return await answerQuestion({
+          client: w.client, models: w.models, spend: w.spend, answerTimeoutMs: w.answerTimeoutMs,
+          chargeQuota: () => chargeAnswerQuota(pool, ceilings, { mode: 'owner', botId: bot.id, accountId }),
+          search: (id, embedding) => searchChunks(pool, id, embedding),
+          // Вопросы владельца не пишутся в журнал вопросов посетителей.
+          logQuestion: async () => {},
+          pageTitles: (id) => readBotPageTitles(pool, id),
+        }, bot, 'owner', request);
+      } catch (error) {
+        if (error instanceof AnswerEntitlementUnavailableError) return { status: 'not_found' };
+        throw error;
+      }
     },
   };
 }

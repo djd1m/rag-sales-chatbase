@@ -63,7 +63,9 @@ export async function loadPublicPage(pool: Pool, slug: string): Promise<PublicPa
   if (!PUBLIC_SLUG.test(slug)) return null;
   const row = (await pool.query<{ id: string; status: unknown; account_status: unknown; company_name: string; greeting: string; public_key: string;
     plan: unknown; contact: unknown; public_indexable: boolean }>(
-    `SELECT b.id, b.status, a.status AS account_status, b.company_name, b.greeting, b.public_key, a.plan, b.contact, b.public_indexable
+    `SELECT b.id, b.status, a.status AS account_status, b.company_name, b.greeting, b.public_key,
+       CASE WHEN a.plan_source = 'payment' AND a.plan_paid_until <= statement_timestamp() THEN 'free' ELSE a.plan END AS plan,
+       b.contact, b.public_indexable
      FROM bot b JOIN account a ON a.id = b.account_id WHERE b.public_slug = $1 AND b.public_enabled`, [slug])).rows[0];
   if (!row || readBotStatus(row.status) !== 'active' || readAccountStatus(row.account_status) !== 'active' || !readContact(row.contact)) return null;
   return { botId: row.id, slug, companyName: row.company_name, greeting: row.greeting, publicKey: row.public_key, plan: row.plan,

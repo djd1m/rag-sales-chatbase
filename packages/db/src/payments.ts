@@ -6,8 +6,10 @@
 // Подлинность уведомления проверяет web ДО вызова applyVerifiedPayment и ВНЕ транзакции (security-operation-order):
 // сюда приходит только перезапрошенный у ЮKassa платёж. Внутри транзакции нет сетевых вызовов.
 import { randomUUID } from 'node:crypto';
-import { PAID_PLAN_DAYS, PLAN_PRICE_MINOR, PLAN_RANK, isPaidPlan, readAccountPlan, type PaidPlan } from '@n6/rag';
+import { ANSWER_TERMS_VERSION, BOTS_BY_PLAN, PAID_ANSWER_QUESTIONS, PAID_PLAN_DAYS, PLAN_PRICE_MINOR, PLAN_RANK, isPaidPlan, readAccountPlan, type PaidPlan } from '@n6/rag';
 import type { Pool, PoolClient } from 'pg';
+import { grantPaidAnswerCreditsTx, type AnswerTermsVersion } from './answer-entitlements.js';
+import { lockAccountBots } from './bots.js';
 import { accrueCommissionTx, clawbackCommissionTx } from './commission.js';
 import { isUuid } from './index-jobs.js';
 import { transaction } from './quota.js';
@@ -21,17 +23,25 @@ interface CheckoutSnapshot {
   description: string;
   publicOrigin: string;
 }
-export interface IntentRow { id: string; plan: PaidPlan; price_minor: number; status: 'created' | 'succeeded' | 'canceled' | 'reconciliation_required'; provider_payment_id: string | null; first_post_at?: Date | null; checkout_snapshot?: CheckoutSnapshot | null }
+export interface IntentRow {
+  id: string; plan: PaidPlan; price_minor: number; status: 'created' | 'succeeded' | 'canceled' | 'reconciliation_required';
+  provider_payment_id: string | null; first_post_at?: Date | null; checkout_snapshot?: CheckoutSnapshot | null;
+  answer_terms_version: AnswerTermsVersion; answer_questions: number | null; paid_days: 30;
+}
 export type CreateIntentResult = { kind: 'created' | 'existing'; intent: IntentRow } | { kind: 'conflict' };
 
 // Намерение выдаётся ДО ухода к провайдеру (long-running-job): повтор с тем же ключом клиента — то же намерение.
 // «Вставить, иначе прочитать» атомарно: UNIQUE (account_id, idempotency_key) + ON CONFLICT DO NOTHING (донор N4).
 export async function createPaymentIntent(pool: Pool, input: { accountId: string; plan: PaidPlan; priceMinor: number; idempotencyKey: string }): Promise<CreateIntentResult> {
-  const inserted = (await pool.query<IntentRow>(`INSERT INTO payment_intent (account_id, plan, price_minor, idempotency_key) VALUES ($1, $2, $3, $4)
-    ON CONFLICT (account_id, idempotency_key) DO NOTHING RETURNING id, plan, price_minor, status, provider_payment_id`,
+  const inserted = (await pool.query<IntentRow>(`INSERT INTO payment_intent
+      (account_id, plan, price_minor, idempotency_key, answer_terms_version, answer_questions, paid_days)
+    VALUES ($1, $2, $3, $4, 'legacy-calendar-v1', NULL, 30)
+    ON CONFLICT (account_id, idempotency_key) DO NOTHING
+    RETURNING id, plan, price_minor, status, provider_payment_id, answer_terms_version, answer_questions, paid_days`,
   [input.accountId, input.plan, input.priceMinor, input.idempotencyKey])).rows[0];
   if (inserted) return { kind: 'created', intent: inserted };
-  const existing = (await pool.query<IntentRow>(`SELECT id, plan, price_minor, status, provider_payment_id FROM payment_intent
+  const existing = (await pool.query<IntentRow>(`SELECT id, plan, price_minor, status, provider_payment_id,
+      answer_terms_version, answer_questions, paid_days FROM payment_intent
     WHERE account_id = $1 AND idempotency_key = $2`, [input.accountId, input.idempotencyKey])).rows[0];
   // Тот же ключ для ДРУГОГО плана — не повтор, а ошибка клиента: второй платёж по старому намерению не создаётся.
   if (!existing || existing.plan !== input.plan) return { kind: 'conflict' };
@@ -39,11 +49,12 @@ export async function createPaymentIntent(pool: Pool, input: { accountId: string
 }
 
 type OpenResult = CreateIntentResult | { kind: 'unauthorized' | 'email_verification_required' | 'offer_version_changed' | 'fiscal_unavailable' | 'plan_conflict' }
+  | { kind: 'purchase_terms_changed' | 'legacy_entitlement_active' | 'bot_limit_conflict' }
   | { kind: 'checkout_in_progress' | 'payment_reconciliation_required'; intentId: string } | { kind: 'eligible' };
 
 export async function openVerifiedPaymentIntent(pool: Pool, input: {
   preflightOnly?: boolean;
-  accountId: string; sessionHash: string; plan: PaidPlan; idempotencyKey: string; offerVersion: string;
+  accountId: string; sessionHash: string; plan: PaidPlan; idempotencyKey: string; offerVersion: string; purchaseTermsVersion?: string;
   serializePayment?: (request: { orderId: string; amountMinor: number; returnUrl: string; description: string; receipt: { email: string; fiscal: CheckoutSnapshot['fiscal'] } }) => string;
   offer: { version: string; digest: string }; shop: string; fiscal: CheckoutSnapshot['fiscal'] | null; publicOrigin: string; description: string;
 }): Promise<OpenResult> {
@@ -51,13 +62,17 @@ export async function openVerifiedPaymentIntent(pool: Pool, input: {
   // inserted while this transaction waited for the account, release it before locking the intent.
   const attempt = (): Promise<OpenResult | 'reload'> => transaction(pool, async tx => {
     const existing = (await tx.query<IntentRow>(`SELECT * FROM payment_intent WHERE account_id=$1 AND idempotency_key=$2 FOR UPDATE`, [input.accountId, input.idempotencyKey])).rows[0];
-    const account = (await tx.query<{ email: string; verified: boolean; active_plan: string }>(`SELECT email, email_verified_at IS NOT NULL AS verified,
-      CASE WHEN plan_source='payment' AND plan_paid_until<=now() THEN 'free' ELSE plan END AS active_plan
+    const account = (await tx.query<{ email: string; verified: boolean; answer_entitlement_mode: string }>(`SELECT email, email_verified_at IS NOT NULL AS verified,
+      answer_entitlement_mode
       FROM account WHERE id=$1 AND status='active' FOR NO KEY UPDATE`, [input.accountId])).rows[0];
     if (!account) return { kind: 'unauthorized' };
-    const session = (await tx.query<{ now: Date }>(`SELECT clock_timestamp() AS now FROM session WHERE account_id=$1 AND token_hash=$2 AND revoked_at IS NULL
-      AND expires_at>clock_timestamp() FOR SHARE`, [input.accountId, input.sessionHash])).rows[0];
+    const session = (await tx.query<{ now: Date; active_plan: string }>(`WITH decision_time AS MATERIALIZED (SELECT clock_timestamp() AS now)
+      SELECT t.now, CASE WHEN a.plan_source = 'payment' AND a.plan_paid_until <= t.now THEN 'free' ELSE a.plan END AS active_plan
+      FROM session s JOIN account a ON a.id = s.account_id CROSS JOIN decision_time t
+      WHERE s.account_id=$1 AND s.token_hash=$2 AND s.revoked_at IS NULL AND s.expires_at>t.now FOR SHARE OF s`,
+    [input.accountId, input.sessionHash])).rows[0];
     if (!session) return { kind: 'unauthorized' };
+    const activePlan = readAccountPlan(session.active_plan);
     if (existing) {
       if (existing.plan !== input.plan) return { kind: 'conflict' };
       if (existing.status === 'succeeded' || existing.status === 'canceled') return { kind: 'existing', intent: existing };
@@ -65,7 +80,7 @@ export async function openVerifiedPaymentIntent(pool: Pool, input: {
       const expired = !existing.first_post_at || session.now.getTime() - existing.first_post_at.getTime() >= (24 * 60 - 10) * 60_000;
       if (existing.status === 'reconciliation_required' || (snap && snap.shop !== input.shop) ||
         (!existing.provider_payment_id && (!snap || expired || !account.verified || account.email !== snap.email ||
-          PLAN_RANK[readAccountPlan(account.active_plan)] > PLAN_RANK[input.plan]))) {
+          PLAN_RANK[activePlan] > PLAN_RANK[input.plan]))) {
         await tx.query("UPDATE payment_intent SET status='reconciliation_required' WHERE id=$1", [existing.id]);
         return { kind: 'payment_reconciliation_required', intentId: existing.id };
       }
@@ -75,10 +90,15 @@ export async function openVerifiedPaymentIntent(pool: Pool, input: {
       AND (idempotency_key=$2 OR status IN ('created','reconciliation_required')) ORDER BY (idempotency_key=$2) DESC,created_at LIMIT 1`,
       [input.accountId, input.idempotencyKey])).rows[0];
     if (competing?.idempotency_key === input.idempotencyKey) return 'reload';
+    if (input.purchaseTermsVersion !== ANSWER_TERMS_VERSION) return { kind: 'purchase_terms_changed' };
     if (input.offerVersion !== input.offer.version) return { kind: 'offer_version_changed' };
     if (!account.verified) return { kind: 'email_verification_required' };
-    if (PLAN_RANK[readAccountPlan(account.active_plan)] > PLAN_RANK[input.plan]) return { kind: 'plan_conflict' };
+    if (activePlan !== 'free' && account.answer_entitlement_mode === 'legacy_month') return { kind: 'legacy_entitlement_active' };
+    if (PLAN_RANK[activePlan] > PLAN_RANK[input.plan]) return { kind: 'plan_conflict' };
     if (competing) return { kind: 'checkout_in_progress', intentId: competing.id };
+    const bots = await lockAccountBots(tx, input.accountId);
+    if (!bots) return { kind: 'unauthorized' };
+    if (bots.count > BOTS_BY_PLAN[input.plan]) return { kind: 'bot_limit_conflict' };
     if (!input.fiscal || !input.shop) return { kind: 'fiscal_unavailable' };
     if (input.preflightOnly) return { kind: 'eligible' };
     const snapshot: CheckoutSnapshot = { email: account.email, shop: input.shop, fiscal: input.fiscal, publicOrigin: input.publicOrigin, description: input.description };
@@ -89,9 +109,10 @@ export async function openVerifiedPaymentIntent(pool: Pool, input: {
       receipt: { email: snapshot.email, fiscal: snapshot.fiscal }
     });
     const intent = (await tx.query<IntentRow>(`INSERT INTO payment_intent(account_id,idempotency_key,plan,price_minor,
-      offer_version,offer_digest,offer_accepted_at,checkout_snapshot,first_post_at,id)
-      VALUES($1,$2,$3,$4,$5,$6,clock_timestamp(),$7,clock_timestamp(),$8) RETURNING *`, [input.accountId, input.idempotencyKey, input.plan,
-    PLAN_PRICE_MINOR[input.plan], input.offer.version, input.offer.digest, snapshot, id])).rows[0]!;
+      offer_version,offer_digest,offer_accepted_at,checkout_snapshot,first_post_at,id,answer_terms_version,answer_questions,paid_days)
+      VALUES($1,$2,$3,$4,$5,$6,clock_timestamp(),$7,clock_timestamp(),$8,$9,$10,$11) RETURNING *`,
+    [input.accountId, input.idempotencyKey, input.plan, PLAN_PRICE_MINOR[input.plan], input.offer.version, input.offer.digest,
+      snapshot, id, ANSWER_TERMS_VERSION, PAID_ANSWER_QUESTIONS[input.plan], PAID_PLAN_DAYS])).rows[0]!;
     return { kind: 'created', intent };
   });
   let result = await attempt();
@@ -116,7 +137,7 @@ export async function readPaymentIntent(pool: Pool, intentId: string, accountId:
   if (!isUuid(intentId) || !isUuid(accountId)) return null;
   const row = (await pool.query<IntentRow & { account_plan: string; plan_paid_until: Date | null }>(`SELECT i.id, i.plan, i.price_minor, CASE WHEN i.status='created' AND i.provider_payment_id IS NULL AND
       (i.checkout_snapshot IS NULL OR i.first_post_at <= now()-interval '23 hours 50 minutes') THEN 'reconciliation_required' ELSE i.status END AS status,
-      i.checkout_snapshot->>'shop' AS shop, i.applied_paid_until,
+      i.checkout_snapshot->>'shop' AS shop, i.applied_paid_until, i.answer_terms_version, i.answer_questions, i.paid_days,
       i.provider_payment_id, CASE WHEN a.plan_source='payment' AND a.plan_paid_until<=now() THEN 'free' ELSE a.plan END AS account_plan, a.plan_paid_until
     FROM payment_intent i JOIN account a ON a.id = i.account_id WHERE i.id = $1 AND i.account_id = $2`, [intentId, accountId])).rows[0];
   if (!row) return null;
@@ -126,7 +147,8 @@ export async function readPaymentIntent(pool: Pool, intentId: string, accountId:
 export interface VerifiedPayment { shop?: string; id: string; orderId: string | null; amountMinor: number; feeMinor: number | null; paidAt: string | null }
 export type ApplyPaymentOutcome =
   | { applied: true; plan: string; paidUntil: string }
-  | { applied: false; reason: 'duplicate' | 'amount_mismatch' | 'unknown_intent' | 'refunded' | 'refund_recorded' | 'account_erasing' | 'plan_conflict' | 'binding_conflict' };
+  | { applied: false; reason: 'duplicate' | 'amount_mismatch' | 'unknown_intent' | 'refunded' | 'refund_recorded' |
+    'account_erasing' | 'plan_conflict' | 'binding_conflict' | 'entitlement_conflict' };
 
 // Ключ повторности (incoming-webhooks): ПОЛЕ — событие + object.id у ЮKassa; МЕСТО — payment_event; МЕХАНИЗМ — уникальный
 // индекс, конфликт вставки И ЕСТЬ «уже обработано» (две одновременные доставки не проходят обе).
@@ -153,38 +175,66 @@ export function applyVerifiedPayment(pool: Pool, input: { provider: PaymentProvi
     if (prior?.status === 'refunded') return { applied: false, reason: 'refunded' } as const;
     const paidAt = payment.paidAt ?? new Date().toISOString();
     if (prior) return { applied: false, reason: 'duplicate' } as const;
-    const intent = payment.orderId && isUuid(payment.orderId)
-      ? (await tx.query<IntentRow & { account_id: string }>(`SELECT account_id, plan, price_minor,status,provider_payment_id,checkout_snapshot FROM payment_intent
-          WHERE id = $1 FOR UPDATE`, [payment.orderId])).rows[0]
+    const orderId = payment.orderId;
+    const intent = orderId && isUuid(orderId)
+      ? (await tx.query<IntentRow & { account_id: string }>(`SELECT account_id, plan, price_minor, status, provider_payment_id, checkout_snapshot,
+          answer_terms_version, answer_questions, paid_days FROM payment_intent
+          WHERE id = $1 FOR UPDATE`, [orderId])).rows[0]
       : undefined;
     const record = (accountId: string | null, plan: string | null, review: string | null) => tx.query(`INSERT INTO payment
         (intent_id, account_id, provider, provider_payment_id, plan, amount_minor, fee_minor, needs_review, review_reason, paid_at)
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10) ON CONFLICT (provider, provider_payment_id) DO NOTHING`,
-    [intent ? payment.orderId : null, accountId, input.provider, payment.id, plan, payment.amountMinor, payment.feeMinor, review !== null, review, paidAt]);
+    [intent ? orderId : null, accountId, input.provider, payment.id, plan, payment.amountMinor, payment.feeMinor, review !== null, review, paidAt]);
     // Платёж без нашего намерения: деньги реальны — записываются на разбор, план не выдаётся никому.
-    if (!intent || !isPaidPlan(intent.plan)) { await record(null, null, 'unknown_intent'); return { applied: false, reason: 'unknown_intent' } as const; }
-    const reconcile = async (reason: 'amount_mismatch' | 'binding_conflict' | 'plan_conflict' | 'account_erasing') => {
+    if (!orderId || !intent || !isPaidPlan(intent.plan)) { await record(null, null, 'unknown_intent'); return { applied: false, reason: 'unknown_intent' } as const; }
+    const reconcile = async (reason: 'amount_mismatch' | 'binding_conflict' | 'plan_conflict' | 'account_erasing' | 'entitlement_conflict') => {
       await record(intent.account_id, intent.plan, reason);
       // A conflicting second payment cannot invalidate the first successful grant.
-      await tx.query("UPDATE payment_intent SET status='reconciliation_required' WHERE id=$1 AND status<>'succeeded'", [payment.orderId]);
+      await tx.query("UPDATE payment_intent SET status='reconciliation_required' WHERE id=$1 AND status<>'succeeded'", [orderId]);
       return { applied: false, reason } as const;
     };
     if (intent.status === 'succeeded' || (intent.provider_payment_id && intent.provider_payment_id !== payment.id) ||
       (intent.checkout_snapshot && intent.checkout_snapshot.shop !== payment.shop)) return reconcile('binding_conflict');
     if (payment.amountMinor !== intent.price_minor) return reconcile('amount_mismatch');
-    await tx.query('UPDATE payment_intent SET provider_payment_id=$2 WHERE id=$1', [payment.orderId, payment.id]);
-    const owner = (await tx.query<{ status: string; active_plan: string }>(`SELECT status,
-      CASE WHEN plan_source='payment' AND plan_paid_until<=now() THEN 'free' ELSE plan END AS active_plan
+    await tx.query('UPDATE payment_intent SET provider_payment_id=$2 WHERE id=$1', [orderId, payment.id]);
+    const owner = (await tx.query<{ status: string; plan_source: string; answer_entitlement_mode: string }>(`SELECT status, plan_source, answer_entitlement_mode
       FROM account WHERE id=$1 FOR NO KEY UPDATE`, [intent.account_id])).rows[0];
     if (owner?.status !== 'active') return reconcile('account_erasing');
-    if (PLAN_RANK[readAccountPlan(owner.active_plan)] > PLAN_RANK[intent.plan]) return reconcile('plan_conflict');
+    const access = (await tx.query<{ now: Date; active_plan: string; new_paid_until: Date }>(
+      `WITH decision_time AS MATERIALIZED (SELECT clock_timestamp() AS now)
+       SELECT t.now, CASE WHEN a.plan_source = 'payment' AND a.plan_paid_until <= t.now THEN 'free' ELSE a.plan END AS active_plan,
+         GREATEST(COALESCE(a.plan_paid_until, t.now), t.now) + make_interval(days => $2) AS new_paid_until
+       FROM account a CROSS JOIN decision_time t WHERE a.id = $1`, [intent.account_id, intent.paid_days])).rows[0]!;
+    const activePlan = readAccountPlan(access.active_plan);
+    const version = intent.answer_terms_version;
+    const purchasedCredits = version === 'purchase-credits-v1';
+    if (!purchasedCredits && version !== 'legacy-calendar-v1') return reconcile('entitlement_conflict');
+    if (activePlan !== 'free' && purchasedCredits !== (owner.answer_entitlement_mode === 'paid_credits')) return reconcile('entitlement_conflict');
+    if (purchasedCredits) {
+      const bots = await lockAccountBots(tx, intent.account_id);
+      if (!bots) return reconcile('account_erasing');
+      if (bots.count > BOTS_BY_PLAN[intent.plan]) return reconcile('entitlement_conflict');
+    }
+    if (PLAN_RANK[activePlan] > PLAN_RANK[intent.plan]) return reconcile('plan_conflict');
     await record(intent.account_id, intent.plan, null);
-    const updated = await grantPaidPlan(tx, intent.account_id, intent.plan);
-    await tx.query("UPDATE payment_intent SET status='succeeded',applied_paid_until=$2 WHERE id=$1", [payment.orderId, updated.paidUntil]);
     const paymentId = await paymentRowId(tx, input.provider, payment.id);
+    if (purchasedCredits) {
+      if (intent.answer_questions === null) throw new Error('В намерении отсутствует купленное число вопросов');
+      await grantPaidAnswerCreditsTx(tx, {
+        accountId: intent.account_id, intentId: orderId, paymentId, purchasedPlan: intent.plan,
+        terms: { version, questions: intent.answer_questions, paidDays: intent.paid_days },
+        now: access.now, newPaidUntil: access.new_paid_until,
+      });
+    }
+    // Такая же историческая покупка сохраняет бессрочный план оператора или план до миграции 006.
+    const planSource = !purchasedCredits && activePlan === intent.plan ? owner.plan_source : 'payment';
+    await tx.query(`UPDATE account SET plan = $2, plan_source = $3, plan_paid_until = $4, answer_entitlement_mode = $5 WHERE id = $1`,
+      [intent.account_id, intent.plan, planSource, access.new_paid_until, purchasedCredits ? 'paid_credits' : 'legacy_month']);
+    const paidUntil = access.new_paid_until.toISOString();
+    await tx.query("UPDATE payment_intent SET status='succeeded',applied_paid_until=$2 WHERE id=$1", [orderId, paidUntil]);
     if (intent.checkout_snapshot) {
       await tx.query(`INSERT INTO purchase_mail_delivery(intent_id,payment_id,account_id,recipient,plan,amount_minor,paid_until)
-        VALUES($1,$2,$3,$4,$5,$6,$7)`, [payment.orderId, paymentId, intent.account_id, intent.checkout_snapshot.email, intent.plan, payment.amountMinor, updated.paidUntil]);
+        VALUES($1,$2,$3,$4,$5,$6,$7)`, [orderId, paymentId, intent.account_id, intent.checkout_snapshot.email, intent.plan, payment.amountMinor, paidUntil]);
     }
     // Атрибуция конвертируется ОПЛАТОЙ (A-N6-015: «появляется свой магазин — план назначает оплата»).
     await tx.query(`UPDATE attribution SET status = 'converted' WHERE account_id = $1 AND status = 'pending'`, [intent.account_id]);
@@ -192,25 +242,8 @@ export function applyVerifiedPayment(pool: Pool, input: { provider: PaymentProvi
     await accrueCommissionTx(tx, {
       paymentId, accountId: intent.account_id,
       amountMinor: payment.amountMinor, feeMinor: payment.feeMinor, paidAt });
-    return { applied: true, plan: updated.plan, paidUntil: updated.paidUntil } as const;
+    return { applied: true, plan: intent.plan, paidUntil } as const;
   });
-}
-
-async function grantPaidPlan(tx: PoolClient, accountId: string, paid: PaidPlan): Promise<{ plan: string; paidUntil: string }> {
-  const row = (await tx.query<{ plan: string; plan_source: string; plan_paid_until: Date | null; now: Date }>(`SELECT plan, plan_source, plan_paid_until, now() AS now
-    FROM account WHERE id = $1 FOR NO KEY UPDATE`, [accountId])).rows[0];   // не блокирует FK-проверку комиссии (ревью фичи 15, находка 2)
-  if (!row) throw new Error('Аккаунт намерения не найден: оплата не применяется, транзакция откатывается');
-  const current = readAccountPlan(row.plan);
-  // Действующий план: оплаченный — пока не истёк; назначенный оператором или до миграции 006 — бессрочно.
-  const active = row.plan_source === 'payment' ? (row.plan_paid_until && row.plan_paid_until > row.now ? current : 'free') : current;
-  const keepOperator = row.plan_source !== 'payment' && row.plan_source !== 'none' && PLAN_RANK[active] >= PLAN_RANK[paid];
-  const keepLegacy = row.plan_source === 'none' && active !== 'free' && PLAN_RANK[active] >= PLAN_RANK[paid];
-  const plan = PLAN_RANK[paid] > PLAN_RANK[active] ? paid : active;
-  const result = (await tx.query<{ plan: string; plan_paid_until: Date }>(`UPDATE account SET plan = $2,
-      plan_source = CASE WHEN $3::boolean THEN plan_source ELSE 'payment' END,
-      plan_paid_until = GREATEST(COALESCE(plan_paid_until, now()), now()) + make_interval(days => $4)
-    WHERE id = $1 RETURNING plan, plan_paid_until`, [accountId, plan, keepOperator || keepLegacy, PAID_PLAN_DAYS])).rows[0]!;
-  return { plan: result.plan, paidUntil: result.plan_paid_until.toISOString() };
 }
 
 // Возврат (refund.succeeded): принимается и помечается на разбор; план снимает оператор (решение владельца 26.09).

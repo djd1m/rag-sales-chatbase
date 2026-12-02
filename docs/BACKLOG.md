@@ -12,7 +12,7 @@
 | Гибридный поиск | Аудит и план завершены; реализация не начата по выбору владельца | [Исследование](research/hybrid-search-20261202/README.md); текущий поиск только векторный, порог 0,40 не откалиброван |
 | ЮKassa | Платежи оставлены выключенными; тестовый магазин не подключён, его ключей нет | [Фактические настройки](operations/payment-test-state-20261202.md); реальные списания не включать |
 | Отдельный канал поддержки | Подготовлена процедура; inbox ещё не создан — нет admin-доступа к существующему Libredesk | [Подключение](operations/sufler-support-setup.md); закрытый `.secrets/support-admin.env` |
-| Resend | Интеграция в коде есть, production-почта выключена; ожидаются ключ и отправитель | [Инструкция домена](operations/resend-sufler.md); закрытый `.secrets/customer-trust.env` |
+| Resend | Интеграция в коде есть, production-почта выключена; ожидаются ключ и отправитель | [Инструкция домена](operations/resend-sufler.md), [готовность и активация](operations/resend-readiness-20261202.md); закрытый `.secrets/customer-trust.env` |
 
 Текущие модели проверены в runtime: нативный DeepSeek `deepseek-flash` для ответа,
 Cloud.ru `openai/text-embedding-3-small` для эмбеддингов. Возврат на OpenRouter

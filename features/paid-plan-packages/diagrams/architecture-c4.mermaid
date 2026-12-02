@@ -1,0 +1,21 @@
+flowchart TB
+  subgraph Web["Web components"]
+    Billing["billing-handler.ts"] --> Payments["payments.ts: immutable terms and compatibility"]
+    Widget["widget-ask-deps.ts"] --> Answers["answers.ts: authoritative owner admission"]
+    Cabinet["cabinet-deps.ts"] --> Answers
+    Views["Owner and Studio views"] --> Allowance["readAnswerAllowance"]
+  end
+  subgraph DBModules["Database modules"]
+    Payments --> Grants["answer-entitlements.ts: grant, revoke, read"]
+    Answers --> Grants
+    Allowance --> Grants
+    Answers --> Quota["quota.ts: guarded hard counters"]
+    Operator["tariffs.ts: explicit replacement"] --> Grants
+    Erasure["erasure.ts: private data removal"] --> Grants
+    Transfer["studio.ts: account-before-bot transfer"]
+  end
+  Grants --> Database[("PostgreSQL")]
+  Quota --> Database
+  Transfer --> Database
+  Catalog["@n6/rag constants"] --> Payments
+  Catalog --> Grants

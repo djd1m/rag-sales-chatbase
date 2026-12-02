@@ -1,0 +1,29 @@
+sequenceDiagram
+  actor Caller as Visitor or authenticated owner
+  participant Web as Existing answer handler
+  participant DB as PostgreSQL
+  participant Model as Embedding and answer providers
+  Caller->>Web: Ordinary question
+  Web->>DB: BEGIN, discover owner, lock account then bot
+  Web->>DB: Recheck owner, status, effective plan and mode; read time
+  alt Ownership changed during discovery
+    Web->>DB: ROLLBACK and bounded rediscovery
+  else Current owner authorized
+    Web->>DB: SAVEPOINT answer_quota
+    alt Purchased-credit mode
+      Web->>DB: Guarded debit of one live account grant
+    else Free or legacy mode
+      Note over Web,DB: Existing per-bot monthly scope remains
+    end
+    Web->>DB: chargeQuota visitor/IP/bot-day/global and applicable month
+    alt Any entitlement or hard cap refuses
+      Web->>DB: ROLLBACK TO answer_quota, finish transaction
+      Web-->>Caller: Existing refusal response
+      Note over Web,Model: No embedding or generation
+    else All limits allow
+      Web->>DB: RELEASE savepoint, COMMIT
+      Web->>Model: Embedding and optional generation
+      Model-->>Web: Answer or existing unavailable result
+      Web-->>Caller: Existing answer contract
+    end
+  end

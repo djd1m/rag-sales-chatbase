@@ -1,0 +1,28 @@
+sequenceDiagram
+  actor Owner
+  participant Web as Checkout handler
+  participant DB as PostgreSQL
+  participant Provider as Payment provider
+  participant Hook as Verified fulfillment
+  Owner->>Web: Select package and idempotency key
+  Web->>DB: Lock account, check eligibility, freeze purchase terms
+  DB-->>Web: Intent with immutable price and quantity
+  Web->>Provider: Create or retrieve payment outside transaction
+  Provider-->>Owner: Payment result
+  Provider->>Hook: Notification
+  Hook->>Provider: Verify and retrieve authoritative payment
+  Provider-->>Hook: Verified money and binding
+  Hook->>DB: BEGIN, claim event, lock payment and intent, lock account
+  Hook->>DB: Recheck status, active plan and entitlement mode
+  alt Compatible new purchase
+    Hook->>DB: Record payment, extend access and only live grants
+    Hook->>DB: Insert one 3000 or 15000 grant, preserve prior used
+    Hook->>DB: Succeed intent, record mail and commission, COMMIT
+    Hook-->>Provider: Applied
+  else Incompatible historical/current rights
+    Hook->>DB: Record money for entitlement_conflict review, COMMIT
+    Hook-->>Provider: Processed, entitlement unchanged
+  else Duplicate event
+    Hook->>DB: COMMIT without new grant
+    Hook-->>Provider: Duplicate
+  end

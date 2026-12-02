@@ -1,0 +1,44 @@
+erDiagram
+  ACCOUNT ||--o{ BOT : "current owner"
+  ACCOUNT ||--o{ PAYMENT_INTENT : "opens"
+  ACCOUNT ||--o{ PAID_ANSWER_GRANT : "owns shared pool"
+  PAYMENT_INTENT ||--o| PAID_ANSWER_GRANT : "grants at most once"
+  PAYMENT ||--o| PAID_ANSWER_GRANT : "funds at most once"
+  ACCOUNT {
+    uuid id PK
+    text plan
+    text plan_source
+    timestamptz plan_paid_until
+    text answer_entitlement_mode
+  }
+  BOT {
+    uuid id PK
+    uuid account_id FK
+    uuid studio_account_id "former studio read association"
+  }
+  PAYMENT_INTENT {
+    uuid id PK
+    text plan
+    int price_minor
+    text answer_terms_version
+    int answer_questions "NULL for legacy"
+    int paid_days
+  }
+  PAYMENT {
+    uuid id PK
+    boolean needs_review
+    text review_reason
+  }
+  PAID_ANSWER_GRANT {
+    uuid id PK
+    uuid account_id FK
+    uuid intent_id FK,UK
+    uuid payment_id FK,UK
+    text purchased_plan
+    text terms_version
+    int granted
+    int used
+    timestamptz available_at
+    timestamptz expires_at
+    timestamptz revoked_at
+  }

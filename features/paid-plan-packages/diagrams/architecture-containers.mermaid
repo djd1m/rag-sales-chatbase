@@ -1,0 +1,8 @@
+flowchart TB
+  Browser["Browser: pricing, checkout, cabinet, Studio, widget"] --> Web["Next.js web: existing handlers and server views"]
+  Web --> Redis[("Redis: existing request-door limits")]
+  Web --> DB[("PostgreSQL: account, intents, grants, quota counters")]
+  Web -->|"Outside transactions"| Provider["Payment provider verification"]
+  Web -->|"After answer admission commit"| Models["Embedding and answer providers"]
+  Worker["Existing worker: expiry housekeeping and mail delivery"] --> DB
+  Worker --> Mail["Existing mail delivery path"]

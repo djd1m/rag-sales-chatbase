@@ -1,0 +1,8 @@
+flowchart LR
+  Owner["Owner: purchase and test"] --> Sufler["Sufler web application"]
+  Visitor["Widget or public-page visitor"] --> Sufler
+  Operator["Operator: audited plan replacement"] --> Sufler
+  Sufler --> Database[("PostgreSQL: authoritative rights and usage")]
+  Sufler --> Payment["YooKassa: off or test merchant"]
+  Payment -->|"Verified notification"| Sufler
+  Sufler -->|"Only after committed admission"| Models["Existing embedding and answer providers"]

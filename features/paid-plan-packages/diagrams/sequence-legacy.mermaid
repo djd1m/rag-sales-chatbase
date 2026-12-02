@@ -1,0 +1,24 @@
+sequenceDiagram
+  actor Owner
+  participant Checkout
+  participant DB as PostgreSQL
+  participant Fulfillment
+  actor Operator
+  Owner->>Checkout: New v2 checkout with active legacy paid rights
+  Checkout->>DB: Lock account and resolve effective mode
+  DB-->>Checkout: Active legacy_month
+  Checkout-->>Owner: 409 legacy_entitlement_active with explanation
+  Fulfillment->>DB: Old intent settles; lock intent then account
+  alt No active purchased-credit contract
+    Fulfillment->>DB: Apply original legacy terms, no credit grant
+  else Active purchased-credit contract
+    Fulfillment->>DB: Record entitlement_conflict for reconciliation
+    Note over Fulfillment,DB: Existing credits and expiry unchanged
+  end
+  Operator->>DB: Audited set-plan with operator and reason
+  DB->>DB: Lock account, revoke credits, select legacy_month
+  alt Paid manual assignment
+    DB->>DB: Preserve existing indefinite operator semantics
+  else Free assignment
+    DB->>DB: Clear paid expiry and prevent future credit resume
+  end

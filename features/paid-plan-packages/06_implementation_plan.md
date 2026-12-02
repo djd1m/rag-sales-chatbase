@@ -168,5 +168,10 @@ EXPECTED_CODE_TARGETS:
 - tests/billing-provider.integration.test.ts
 - tests/fixtures/billing-harness.ts
 - vitest.browser.config.ts
+- tests/database.integration.test.ts
 - tests/billing.unit.test.ts
 - tests/customer-trust-boundaries.unit.test.ts
+- tests/compose.test.ts
+- tests/enums.test.ts
+- tests/widget-ask.unit.test.ts
+- tests/fixtures/postgres-lock-barrier.ts

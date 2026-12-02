@@ -214,7 +214,7 @@ describe('стражи по исходнику', () => {
     // Вызов до run: внутри тех же скобок — тоже вне учёта (charges считаются до run).
     expect(clientCalls(`meteredCall({ charges: await client.embed({}), run: () => 1 })`).map((c) => c.metered)).toEqual([false]);
   });
-  it('ревью quota-and-spend M2: построители списаний получают now ТОЛЬКО из SELECT now() БД, не из часов процесса', () => {
+  it('ревью quota-and-spend M2: построители списаний получают now ТОЛЬКО из часов БД, не из часов процесса', () => {
     const offenders: string[] = [];
     let seen = 0;
     for (const { file, code } of sources()) {
@@ -223,7 +223,7 @@ describe('стражи по исходнику', () => {
       for (let m = re.exec(code); m; m = re.exec(code)) {
         seen++;
         const window = code.slice(Math.max(0, m.index - 1200), m.index);
-        if (!/SELECT now\(\) AS now/.test(window) || /now:\s*new Date\(\)/.test(code.slice(m.index, m.index + 300))) offenders.push(`${file}: ${m[1]}`);
+        if (!/SELECT (?:now|clock_timestamp)\(\) AS now/.test(window) || /now:\s*new Date\(\)/.test(code.slice(m.index, m.index + 300))) offenders.push(`${file}: ${m[1]}`);
       }
     }
     expect(seen).toBeGreaterThanOrEqual(5);

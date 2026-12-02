@@ -2,13 +2,16 @@
 // Provider verification/dispatch boundary cases share the fixture in billing-provider.integration.test.ts.
 import { describe, expect, it } from 'vitest';
 import { randomBytes } from 'node:crypto';
-import { expirePaidPlans, setPlanByOperator } from '../packages/db/src/index';
+import { expirePaidPlans, readAnswerAllowance, setPlanByOperator } from '../packages/db/src/index';
+import { loadCeilings } from '../packages/rag/src/index';
 import { createPaymentIntent, applyVerifiedPayment } from '../packages/db/src/payments';
 import { createFakePaymentProvider } from '../apps/web/src/server/payments/fake';
 import type { PaymentProvider } from '../apps/web/src/server/payments/provider';
 import { createWidgetDependencies } from '../apps/web/src/server/widget-deps';
 import { createWidgetConfigHandler } from '../apps/web/src/server/widget-handler';
 import { billingHarness, BILLING_PUBLIC_ORIGIN as PUBLIC } from './fixtures/billing-harness';
+import { environment } from './fixtures/environment';
+import { waitForAccountLockWaiters } from './fixtures/postgres-lock-barrier';
 
 const databaseUrl = process.env.DATABASE_URL;
 const DAY = 86_400_000;
@@ -404,6 +407,44 @@ describe.skipIf(!databaseUrl)('оплата ЮKassa и интерес на на�
     expect((await h.pool.query('SELECT granted,used FROM paid_answer_grant WHERE account_id=$1 AND revoked_at IS NULL',[a.id])).rows).toEqual([{granted:3000,used:0}]);
     expect(Math.round(((await billing(a.id)).plan_paid_until!.getTime()-Date.now())/DAY)).toBe(30);
     expect((await h.pool.query('SELECT used FROM paid_answer_grant WHERE intent_id=$1',[first.intent])).rows[0].used).toBe(123);
+  });
+
+  it('operator assignment queued before first-delivery package fulfillment preserves manual rights and reconciles money', async () => {
+    const a=await account(), w=wire(), first=await paid(a,'nobadge',w);
+    expect((await w.notify(h.yk.notification(first.paymentId))).body.data?.applied).toBe(true);
+    await h.pool.query('UPDATE paid_answer_grant SET used=123 WHERE account_id=$1',[a.id]);
+    const pending=await paid(a,'nobadge',w), prior=await billing(a.id);
+    const email=(await h.pool.query('SELECT email FROM account WHERE id=$1',[a.id])).rows[0].email;
+    expect(await count('SELECT count(*) AS n FROM payment WHERE intent_id=$1',[pending.intent])).toBe(0);
+    const blocker=await h.pool.connect();
+    let operator:ReturnType<typeof setPlanByOperator>|undefined, payment:ReturnType<typeof w.notify>|undefined;
+    try {
+      await blocker.query('BEGIN');
+      await blocker.query('SELECT id FROM account WHERE id=$1 FOR NO KEY UPDATE',[a.id]);
+      const pid=Number((await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid);
+      operator=setPlanByOperator(h.pool,{email,plan:'nobadge',operator:'test-ops',reason:'manual rights win queued payment'});
+      await waitForAccountLockWaiters(h.pool,pid);
+      payment=w.notify(h.yk.notification(pending.paymentId));
+      await waitForAccountLockWaiters(h.pool,pid,2);
+      await blocker.query('COMMIT');
+      expect(await operator).toEqual({kind:'updated',before:'nobadge',after:'nobadge'});
+      expect(await payment).toMatchObject({status:200,body:{data:{applied:false,reason:'entitlement_conflict'}}});
+      expect((await h.pool.query('SELECT plan,plan_source,answer_entitlement_mode,plan_paid_until FROM account WHERE id=$1',[a.id])).rows[0])
+        .toEqual({plan:'nobadge',plan_source:'operator',answer_entitlement_mode:'legacy_month',plan_paid_until:prior.plan_paid_until});
+      expect(await readAnswerAllowance(h.pool,loadCeilings(environment()),{accountId:a.id}))
+        .toMatchObject({kind:'legacy_month',scope:'bot',plan:'nobadge',planSource:'operator',paid:null,monthly:null});
+      expect((await h.pool.query('SELECT intent_id,granted,used,revoked_at FROM paid_answer_grant WHERE account_id=$1',[a.id])).rows)
+        .toEqual([{intent_id:first.intent,granted:3000,used:123,revoked_at:expect.any(Date)}]);
+      expect((await h.pool.query('SELECT status,answer_terms_version FROM payment_intent WHERE id=$1',[pending.intent])).rows[0])
+        .toEqual({status:'reconciliation_required',answer_terms_version:'purchase-credits-v1'});
+      expect((await h.pool.query('SELECT needs_review,review_reason,amount_minor FROM payment WHERE intent_id=$1',[pending.intent])).rows)
+        .toEqual([{needs_review:true,review_reason:'entitlement_conflict',amount_minor:199000}]);
+      expect(await count('SELECT count(*) AS n FROM purchase_mail_delivery WHERE intent_id=$1',[pending.intent])).toBe(0);
+      expect(await count('SELECT count(*) AS n FROM operator_action WHERE account_id=$1',[a.id])).toBe(1);
+    } finally {
+      await blocker.query('ROLLBACK'); blocker.release();
+      await Promise.all([operator,payment].filter(p=>p!==undefined));
+    }
   });
 
   it('grant insertion failure rolls back payment event access and outbox for an honest retry', async () => {

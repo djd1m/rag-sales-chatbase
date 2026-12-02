@@ -54,6 +54,8 @@ describe('Dockerfile: монорепо npm workspaces (compose-hygiene прав�
   it('.dockerignore пускает в контекст то, что читают стражи', () => {
     const ignore = readFileSync('.dockerignore', 'utf8').trim().split('\n');
     expect(ignore).toContain('!.env.example');
-    expect(ignore.at(-1)).toBe('!docs/canon.md');
+    // Exceptions for other fixtures may follow; canon must override both broad exclusions.
+    expect(ignore.lastIndexOf('!docs/canon.md')).toBeGreaterThan(ignore.lastIndexOf('docs'));
+    expect(ignore.lastIndexOf('!docs/canon.md')).toBeGreaterThan(ignore.lastIndexOf('*.md'));
   });
 });

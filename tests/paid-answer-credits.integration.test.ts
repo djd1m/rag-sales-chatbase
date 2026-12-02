@@ -24,6 +24,7 @@ import { ensureTestDatabase } from '../scripts/test-db.mjs';
 import { environment } from './fixtures/environment';
 import { answerHarness, fakeAnswerGateway, MODELS } from './fixtures/fake-answer-gateway';
 import { vectorFor } from './fixtures/fake-embeddings';
+import { waitForAccountLockWaiters } from './fixtures/postgres-lock-barrier';
 
 const databaseUrl = process.env.DATABASE_URL;
 const redisUrl = process.env.REDIS_URL;
@@ -57,7 +58,7 @@ describe.skipIf(!databaseUrl || !redisUrl)('purchased answer credits on real Pos
     await pool.query("INSERT INTO session(account_id,token_hash,ip_prefix,expires_at) VALUES($1,$2,'198.51.100.0/24',now()+interval '1 day')", [accountId, sessionHash]);
     return { accountId, email, token, sessionHash };
   }
-  async function purchase(a: Owner, plan: 'nobadge' | 'studio' = 'studio') {
+  async function pendingPurchase(a: Owner, plan: 'nobadge' | 'studio' = 'studio') {
     const opened = await openVerifiedPaymentIntent(pool, { ...a, plan, idempotencyKey: randomUUID(),
       purchaseTermsVersion: ANSWER_TERMS_VERSION, offerVersion: 'V1', offer: { version: 'V1', digest: 'a'.repeat(64) },
       shop: 'test:123', fiscal: { vat_code: 1, payment_mode: 'full_payment', payment_subject: 'service' },
@@ -66,8 +67,12 @@ describe.skipIf(!databaseUrl || !redisUrl)('purchased answer credits on real Pos
     const id = randomUUID();
     const event = { provider: 'yookassa' as const, eventKey: 'payment_succeeded:' + id, payloadSha256: 'b'.repeat(64),
       payment: { id, orderId: opened.intent.id, amountMinor: opened.intent.price_minor, feeMinor: 0, shop: 'test:123', paidAt: new Date().toISOString() } };
-    expect(await applyVerifiedPayment(pool, event)).toMatchObject({ applied: true, plan });
     return { intentId: opened.intent.id, event };
+  }
+  async function purchase(a: Owner, plan: 'nobadge' | 'studio' = 'studio') {
+    const pending = await pendingPurchase(a, plan);
+    expect(await applyVerifiedPayment(pool, pending.event)).toMatchObject({ applied: true, plan });
+    return pending;
   }
   async function bot(a: Owner) {
     const key = randomBytes(16).toString('base64url');
@@ -108,15 +113,6 @@ describe.skipIf(!databaseUrl || !redisUrl)('purchased answer credits on real Pos
   async function counter(scope: string, key: string, period: string, used: number) {
     await pool.query('INSERT INTO quota_counter(scope,scope_key,period,used) VALUES($1,$2,$3,$4) ON CONFLICT(scope,scope_key,period) DO UPDATE SET used=excluded.used', [scope, key, period, used]);
   }
-  async function waitForBlocked(pid: number) {
-    const until = Date.now() + 5000;
-    while (Date.now() < until) {
-      if ((await pool.query('SELECT 1 FROM pg_stat_activity WHERE $1=ANY(pg_blocking_pids(pid))', [pid])).rowCount) return;
-      await new Promise(resolve => setTimeout(resolve, 5));
-    }
-    throw Error('expected a real PostgreSQL row-lock wait');
-  }
-
   it('shared studio credit admits one concurrent owner and visitor question', async () => {
     const a = await owner(); await purchase(a);
     const bots = await Promise.all([bot(a), bot(a)]), w = wire();
@@ -226,7 +222,7 @@ describe.skipIf(!databaseUrl || !redisUrl)('purchased answer credits on real Pos
     try {
       await blocker.query('BEGIN'); await blocker.query('SELECT id FROM account WHERE id=$1 FOR NO KEY UPDATE',[a.accountId]);
       const pid=Number((await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid);
-      pending=w.owner(a,b); await waitForBlocked(pid);
+      pending=w.owner(a,b); await waitForAccountLockWaiters(pool,pid);
       const expired=(await blocker.query('SELECT clock_timestamp() AS now')).rows[0].now;
       await blocker.query('UPDATE account SET plan_paid_until=$2 WHERE id=$1',[a.accountId,expired]);
       await blocker.query('UPDATE paid_answer_grant SET expires_at=$2 WHERE account_id=$1',[a.accountId,expired]);
@@ -260,16 +256,13 @@ describe.skipIf(!databaseUrl || !redisUrl)('purchased answer credits on real Pos
     const blocker=await pool.connect(); let transfer:ReturnType<typeof acceptStudioInvite>|undefined, answer:Promise<Response>|undefined;
     try {
       await blocker.query('BEGIN');
-      await blocker.query('SELECT id FROM account WHERE id=ANY($1::uuid[]) ORDER BY id FOR NO KEY UPDATE',[[studio.accountId,client.accountId]]);
+      // Both contenders must queue on the former owner, regardless of UUID sort order.
+      await blocker.query('SELECT id FROM account WHERE id=$1 FOR NO KEY UPDATE',[studio.accountId]);
       const pid=Number((await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid);
       transfer=acceptStudioInvite(pool,{token:invite.token,clientAccountId:client.accountId,ipPrefix:'203.0.113.0/24'});
-      await waitForBlocked(pid);
+      await waitForAccountLockWaiters(pool,pid);
       answer=ask();
-      const until=Date.now()+5000;
-      while(Number((await pool.query("SELECT count(*) AS n FROM pg_stat_activity WHERE wait_event_type='Lock' AND query LIKE '%account%' AND pid<>pg_backend_pid()")).rows[0].n)<2) {
-        if(Date.now()>until) throw Error('transfer and answer must both reach a real row-lock barrier');
-        await new Promise(resolve=>setTimeout(resolve,5));
-      }
+      await waitForAccountLockWaiters(pool,pid,2);
       await blocker.query('COMMIT');
       expect(await transfer).toMatchObject({kind:'accepted'}); expect((await answer).status).toBe(200);
       expect((await balance(studio))?.paid?.used).toBe(0); expect((await balance(client))?.paid?.used).toBe(1);
@@ -289,6 +282,49 @@ describe.skipIf(!databaseUrl || !redisUrl)('purchased answer credits on real Pos
     expect((await pool.query('SELECT status FROM account WHERE id=$1',[a.accountId])).rows[0].status).toBe('deleted');
     expect((await pool.query('SELECT amount_minor FROM payment WHERE provider_payment_id=$1',[bought.event.payment.id])).rows).toEqual([{amount_minor:999000}]);
     expect(await balance(a)).toBeNull();
+  });
+
+  it('erasure queued first refuses a waiting paid answer and reconciles a first-delivery package payment', async () => {
+    const a=await owner(); await purchase(a,'nobadge');
+    const b=await bot(a), w=wire(), ask=await w.visitor(b);
+    const renewal=await pendingPurchase(a,'nobadge');
+    const before=await grants(a.accountId);
+    expect((await balance(a))?.paid).toMatchObject({granted:3000,used:0,remaining:3000});
+    expect((await pool.query('SELECT id FROM payment WHERE intent_id=$1',[renewal.intentId])).rows).toEqual([]);
+    const blocker=await pool.connect();
+    let erasure:ReturnType<typeof requestErasure>|undefined, payment:ReturnType<typeof applyVerifiedPayment>|undefined, answer:Promise<Response>|undefined;
+    try {
+      await blocker.query('BEGIN');
+      await blocker.query('SELECT id FROM account WHERE id=$1 FOR NO KEY UPDATE',[a.accountId]);
+      const pid=Number((await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid);
+      erasure=requestErasure(pool,a.accountId);
+      await waitForAccountLockWaiters(pool,pid);
+      payment=applyVerifiedPayment(pool,renewal.event);
+      answer=ask();
+      await waitForAccountLockWaiters(pool,pid,3);
+      expect(w.h.gateway.embeds).toHaveLength(0); expect(w.h.gateway.chats).toHaveLength(0);
+      await blocker.query('COMMIT');
+      expect(await erasure).toMatchObject({kind:'accepted'});
+      expect(await payment).toEqual({applied:false,reason:'account_erasing'});
+      expect((await answer).status).toBe(404);
+      expect((await pool.query('SELECT status,plan,plan_source,answer_entitlement_mode,plan_paid_until FROM account WHERE id=$1',[a.accountId])).rows[0])
+        .toEqual({status:'erasing',plan:'nobadge',plan_source:'payment',answer_entitlement_mode:'paid_credits',plan_paid_until:before[0]!.expires_at});
+      expect(await balance(a,b)).toBeNull(); expect(await balance(a)).toBeNull();
+      expect(await grants(a.accountId)).toEqual(before);
+      expect((await pool.query("SELECT used FROM quota_counter WHERE scope_key=ANY($1::text[])",[[b.id,ask.sessionId]])).rows).toEqual([]);
+      expect(w.h.gateway.embeds).toHaveLength(0); expect(w.h.gateway.chats).toHaveLength(0);
+      expect((await pool.query('SELECT status FROM payment_intent WHERE id=$1',[renewal.intentId])).rows[0].status).toBe('reconciliation_required');
+      expect((await pool.query('SELECT needs_review,review_reason,amount_minor FROM payment WHERE intent_id=$1',[renewal.intentId])).rows)
+        .toEqual([{needs_review:true,review_reason:'account_erasing',amount_minor:199000}]);
+      expect((await pool.query('SELECT intent_id FROM purchase_mail_delivery WHERE intent_id=$1',[renewal.intentId])).rows).toEqual([]);
+      expect(await eraseAccount(pool,a.accountId)).toMatchObject({kind:'erased'});
+      expect(await grants(a.accountId)).toEqual([]);
+      expect((await pool.query('SELECT needs_review,review_reason,amount_minor FROM payment WHERE provider_payment_id=$1',[renewal.event.payment.id])).rows)
+        .toEqual([{needs_review:true,review_reason:'account_erasing',amount_minor:199000}]);
+    } finally {
+      await blocker.query('ROLLBACK'); blocker.release();
+      await Promise.all([erasure,payment,answer].filter(p=>p!==undefined));
+    }
   });
 
   it('account allowance reads work without bots and do not aggregate free monthly limits', async () => {
@@ -312,10 +348,27 @@ describe.skipIf(!databaseUrl || !redisUrl)('purchased answer credits on real Pos
       const accounts=(await old.query("INSERT INTO account(email,password_hash,plan,plan_source,plan_paid_until) VALUES('payment@example.invalid','x','nobadge','payment',now()+interval '10 days'),('operator@example.invalid','x','studio','operator',NULL),('legacy@example.invalid','x','studio','none',NULL) RETURNING id,plan,plan_source,plan_paid_until")).rows;
       const legacy=accounts[0]!;
       const intent=(await old.query("INSERT INTO payment_intent(account_id,plan,price_minor,idempotency_key,checkout_snapshot,provider_payment_id) VALUES($1,'nobadge',99000,'old-key',$2,'old-provider-id') RETURNING *",[legacy.id,{email:'payment@example.invalid',serializedBody:'old body'}])).rows[0];
+      const periods=(await old.query("SELECT to_char(now() AT TIME ZONE 'Europe/Moscow','YYYY-MM') AS current,to_char((now() AT TIME ZONE 'Europe/Moscow')-interval '1 month','YYYY-MM') AS previous")).rows[0];
+      const monthlyLimit=ceilings['bot_month_answers:paid']!;
+      expect(monthlyLimit).toBe(3000);
+      const bots=(await old.query("INSERT INTO bot(account_id,status,public_key,company_name) SELECT id,'active',left(replace(id::text,'-',''),22),'Legacy' FROM account RETURNING id,account_id")).rows;
+      for(const b of bots) await old.query("INSERT INTO quota_counter(scope,scope_key,period,used) VALUES('bot_month_answers',$1,$2,$3),('bot_month_answers',$1,$4,137)",[b.id,periods.current,monthlyLimit-1,periods.previous]);
       await migrate(old);
       expect((await old.query('SELECT id,plan,plan_source,plan_paid_until FROM account ORDER BY id')).rows).toEqual([...accounts].sort((a,b)=>a.id.localeCompare(b.id)));
       expect((await old.query('SELECT answer_entitlement_mode FROM account')).rows).toEqual(accounts.map(()=>({answer_entitlement_mode:'legacy_month'})));
       expect((await old.query('SELECT * FROM payment_intent WHERE id=$1',[intent.id])).rows[0]).toMatchObject({...intent,answer_terms_version:'legacy-calendar-v1',answer_questions:null,paid_days:30});
+      for(const a of accounts) {
+        const b=bots.find(b=>b.account_id===a.id)!;
+        expect(await readAnswerAllowance(old,ceilings,{accountId:a.id})).toMatchObject({kind:'legacy_month',scope:'bot',plan:a.plan,planSource:a.plan_source,paid:null,monthly:null});
+        expect(await readAnswerAllowance(old,ceilings,{accountId:a.id,botId:b.id})).toMatchObject({kind:'legacy_month',scope:'bot',plan:a.plan,planSource:a.plan_source,paid:null,
+          monthly:{limit:monthlyLimit,used:monthlyLimit-1,remaining:1,entitlementEndsAt:a.plan_paid_until?.toISOString()??null}});
+        expect(await chargeAnswerQuota(old,ceilings,{mode:'owner',accountId:a.id,botId:b.id})).toEqual({granted:true});
+        expect(await chargeAnswerQuota(old,ceilings,{mode:'owner',accountId:a.id,botId:b.id})).toEqual({granted:false,scope:'bot_month_answers'});
+        expect((await readAnswerAllowance(old,ceilings,{accountId:a.id,botId:b.id}))?.monthly).toMatchObject({limit:monthlyLimit,used:monthlyLimit,remaining:0});
+        expect((await old.query("SELECT period,used FROM quota_counter WHERE scope='bot_month_answers' AND scope_key=$1 ORDER BY period",[b.id])).rows)
+          .toEqual([{period:periods.previous,used:137},{period:periods.current,used:monthlyLimit}]);
+        expect((await old.query("SELECT used FROM quota_counter WHERE scope='bot_day_answers' AND scope_key=$1",[b.id])).rows).toEqual([{used:1}]);
+      }
       expect((await old.query('SELECT * FROM paid_answer_grant')).rows).toEqual([]);
     } finally { await old.query('DROP SCHEMA IF EXISTS '+oldSchema+' CASCADE'); await old.end(); await rm(directory,{recursive:true,force:true}); }
   });

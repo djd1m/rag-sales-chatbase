@@ -12,7 +12,7 @@
 | Гибридный поиск | Аудит и план завершены; реализация не начата по выбору владельца | [Исследование](research/hybrid-search-20261202/README.md); текущий поиск только векторный, порог 0,40 не откалиброван |
 | ЮKassa | Платежи оставлены выключенными; тестовый магазин не подключён, его ключей нет | [Фактические настройки](operations/payment-test-state-20261202.md); реальные списания не включать |
 | Отдельный канал поддержки | Admin-доступ импортирован; отдельный inbox создан и подключён к сайту; обмен сообщениями ещё не проверен | [Квитанция](operations/support-activation-20261202.md) |
-| Telegram поддержки | Нужен отдельный бот и фильтрация webhook по продуктам; ожидается токен и chat ID | [План подключения](operations/sufler-support-telegram.md); закрытый `.secrets/support-telegram.env` |
+| Telegram поддержки | План OpenSpec/feature-ADR прошёл независимое ревью и K2; реализация не начата. Один router выбирает отдельного бота по inbox | [Полный план](../features/telegram-inbox-routing/README.md), [инструкция хаба](operations/telegram-inbox-routing-hub-runbook.md); нужны bot/chat и service API pair |
 | Resend | Включён в web и worker, оба здоровы; доставка письма получателю ещё не проверена | [Квитанция активации](operations/resend-activation-20261202.md); проверка пользователем через `/verify-email` |
 
 Текущие модели проверены в runtime: нативный DeepSeek `deepseek-flash` для ответа,

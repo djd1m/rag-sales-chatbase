@@ -1,0 +1,7 @@
+flowchart LR
+  L[Libredesk one message.created subscription] -->|HMAC| R[One router]
+  R -->|One lookup per HTTP delivery| A[Read only conversation API]
+  A -->|Validated uuid and inbox_id| C{One allowlist choice}
+  C -->|inbox 1| TC[Clipmkr bot and chat]
+  C -->|inbox 2| TS[Sufler bot and chat]
+  C -->|Unknown or resolver failure| X[No Telegram send]
